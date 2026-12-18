@@ -54,7 +54,7 @@ export const matchKnown = (sender, customers) =>
 const HINDI_DAYS = { somvar: 'monday', mangalvar: 'tuesday', budhvar: 'wednesday', guruvar: 'thursday', shukravar: 'friday', shanivar: 'saturday', ravivar: 'sunday' }
 const PROMISE = /\b(pakka|promise|will (pay|send|clear|transfer|give)|(de|bhej|kar|clear kar|transfer kar) ?(dunga|doonga|denge|dungi|deta hu|deta hoon)|dunga|doonga|ho jayega|mil jayega)\b/i
 const PAID = /\b(paid|sent|transferred|received|credited|bhej diya|bhej di|bhej diye|kar diya|de diya|mil gaya|mil gaye|aa gaya|jama)\b/i
-const EXCUSE = /\b(part|parts|instal\w*|disput\w*|quantity|short|damaged|gst|busy|shaadi|wedding|slow|mandi|cash nahi|paisa nahi|paise nahi|call me|later|thoda time|kharab|hospital)\b/i
+const EXCUSE = /\b(part|parts|instal\w*|disput\w*|quantity|short|damaged|gst|busy|shaadi|wedding|slow|mandi|cash nahi|paisa nahi|paise nahi|call me|later|thoda time|kharab|hospital|gaon|bounce|bank band)\b/i
 const ASK = /\b(payment|pending|due|bill|baki|baaki|balance|overdue|reminder|instal\w*|upi|amount|paise|paisa)\b/i
 
 export function dayMeant(text, said) {
