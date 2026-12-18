@@ -157,4 +157,4 @@ cd frontend && npm test
 
 ## Team
 
-Built for HackwithHyderabad 4.0 by Rayyan Shaikh, Madhulika and Rekha Sree.
+Built for HackwithHyderabad 4.0 by Rayyan Shaikh, Madhulika, Aryan Bale and Rekha Sree.
