@@ -1,113 +1,160 @@
 # Recall
 
-A payment follow-up agent for small shops that sell on credit. It remembers every promise, excuse and payment
-using [Hindsight](https://hindsight.vectorize.io/) memory, then decides who to message, who to call, who to visit,
-and who to leave alone today.
+**An AI agent that remembers what "kal pakka" really means.**
 
-**The problem.** A cloth shop in Pune has lakhs of rupees out with its regular customers. Reminder apps send everyone
-the same text. The owner knows that one customer only picks up the phone, another pays in two parts, and a third has cash
-after the Saturday bazaar, but that knowledge lives in one person's head. Recall keeps it, and uses it.
+Recall helps small shops that sell on credit follow up on unpaid bills. It remembers every promise, excuse and
+payment with [Hindsight](https://hindsight.vectorize.io/), then suggests who to message, call or visit today, and who
+to leave alone. The shopkeeper approves every message.
+
+[Live site](https://recall-payment-agent.vercel.app) ·
+[Try to fool it](https://recall-payment-agent.vercel.app/#desk/fool) ·
+[How we use Hindsight](docs/HINDSIGHT.md) ·
+[Deploy it](DEPLOY.md)
+
+![Fool Recall: the AI without memory accepts a second "kal pakka". Recall points out that 18 December was missed and asks for half today.](docs/images/fool-recall.png)
+
+*The same excuse, sent to two copies of the same AI. Only the second one has a memory. These replies are live, not scripted.*
+
+## The problem
+
+> "Friday pakka." "Kal pakka." "Month end, pakka."
+
+Every shop that sells on credit hears these. Reminder apps answer them all with the same text. But the owner knows that
+one customer pays in two halves, another only picks up the phone, and a third has cash after the Saturday bazaar. That
+knowledge lives in one person's head, and it is lost on a busy day.
+
+Recall keeps it, and uses it.
 
 ## See it in 60 seconds
 
-0. **Fool Recall**: you owe the shop Rs 50,000. Make excuses to two copies of the same AI. Both get the same
-   instructions; only one gets what Hindsight remembers about you.
-1. **Add customer, WhatsApp chat**: press *Try a sample chat*, then *Read this chat*. Recall finds the promises,
-   payments and reasons in a Hinglish chat, works out which promised days went by, and saves only what you tick.
-2. **Daily round**: press *Start today's round*. 15 identical reminders become 6 messages, 2 calls, 2 visits and 7
-   customers left alone, each with the past event behind the decision. Nothing is sent until you approve it.
-3. **Watch it learn**: press *Play*. With no history Recall suggests a standard reminder. After Ramesh misses a
-   date and asks to pay in parts, it offers two instalments, and it opens with that on his next bill.
-4. **Run live** (needs the backend): teaches a brand-new Hindsight memory the same history, one interaction at a time,
-   and asks it again along the way. These answers are not scripted.
-5. **Compare memory off and memory on** (at the end of Watch it learn): the same customer and bill, side by side.
-
-## What it does
-
-- Daily round: a decision and a draft for every open bill, approved one by one
-- Pakka Meter: what a customer's promise has been worth so far, and what to expect from the next one
-- WhatsApp import: an exported chat becomes a ledger history, so nobody types in years of promises
-- Your style: change a draft before sending it, and the next drafts follow your greeting, language and length
-- Your shop: which approach gets paid in which situation, used for new customers who have no history yet
-- Watch it learn: rewind any customer and see the advice change with each interaction
-- Dashboard, customer profiles, promise tracking and analytics worked out from recorded events
-- Ask Recall: questions about one customer, answered from their record
-- Voice entry and CSV import
-- Two ledgers: a demo shop, and **My shop**, which starts empty and uses today's date
-
-## Who decides what
-
-Whether to message, call, visit or wait is decided by plain rules over the recorded events (`frontend/src/round.js`), so the
-agent can never chase someone before the day they promised. What to say, and why, comes from Hindsight and Groq.
-
-## How Recall uses Hindsight
-
-| Step | When | Code |
+| | Do this | What you see |
 | --- | --- | --- |
-| retain | A promise, reply, payment or sent message is recorded | `Memory.retain` |
-| reflect | A suggestion is needed with memory on: Hindsight analyses the history | `Memory.analyse` |
-| recall | The matching memories go to Groq with that analysis, and Groq writes the suggestion | `Memory.recall` |
-| reflect | Backup if Groq fails: Hindsight writes the suggestion itself | `Memory.recommend` |
-| reflect | The owner asks a question about a customer | `Memory.reflect` |
-| retain | The owner changes a draft before sending it | `Memory.retain_edit` |
-| retain | A result is known: the running count for that approach is updated in place | `Memory.retain_lesson` |
-| recall | A suggestion is needed: the owner's own wording, and the shop's counts for a new customer | `Memory.recall_shop` |
-| recall | The game: this player's earlier excuses, in their own words | `Memory.records` |
-| reflect | "What Hindsight learned about you" and about the shop | `Memory.learned` |
+| 1 | **Fool Recall**: say "Friday pakka bhai", skip a day, then say "Kal pakka" | One AI believes you again. The other remembers Friday. |
+| 2 | **Customers**, then **Ramesh Agarwal** | The Pakka Meter: what his promises have really been worth |
+| 3 | **Add customer**, **Try a sample chat**, **Read this chat** | A Hinglish chat becomes promises, payments and missed dates |
+| 4 | **Daily round**, **Start today's round** | 15 identical reminders become 6 messages, 2 calls, 2 visits and 7 people left alone |
 
-All of these are in `backend/memory.py`. One bank holds the business, and each memory is tagged
-`customer:<id>` so histories never mix. A payment is saved with the approach that led to it,
-so later suggestions can learn from what worked. Each memory is tagged by customer, invoice and event type, and carries the amount, promised date and
-outcome where there is one. Evidence under a suggestion is the facts Hindsight returns; it words them itself, so check them
-against the timeline.
-Shop counts are tagged `lessons:<shop>` and edits `style:<writer>`, apart from any customer. Shop counts hold only a
-situation, an approach and a result, never a customer's name. Edits keep the message as written, names included, and
-are recalled only for the person who wrote them.
+## What makes it different
 
-The Pakka Meter (`frontend/src/pakka.js`) is counted, not predicted: the share of the money owed that came within 7 days
-of each promised day, before a new promise was needed, averaged over all promises whose day has passed.
+### The Pakka Meter
 
-A draft is rejected and written again if it offers a discount, asks for money by a day that has passed or claims something was sent or
-attached (`backend/recommend.py`). In a chat, the words and dates always come from the chat itself, never from the model.
-Amounts above the unpaid balance and past follow-up dates are discarded. Confidence (low, medium,
-high) counts recorded payments and missed promises; it is not a model's self-rating. Switching memory
-off sends the model only the unpaid bill. Nothing is sent and no bill changes on its own.
+Other tools record a promise. Recall tells the owner how far to trust it: did money come after past promises, how late,
+and how much? It is counted from the customer's record, not guessed by AI, and only the owner sees it.
 
-If the server or a key is missing, the app falls back to fixed rules and says so on screen.
+![The Pakka Meter on Hawa for Ramesh: 2 of 4 promises brought money, about 8 days late and half of it. Below it, a suggested instalment plan.](docs/images/pakka-meter.png)
 
-## Run it
+### WhatsApp chat in, memory out
 
-Backend (keys go in `backend/.env`, never in Git):
+Nobody wants to type in years of promises. Paste an exported chat, in English, Hindi or Hinglish. Recall finds the
+promises, payments and reasons, and works out which promised days went by. Nothing is saved until the owner ticks it.
 
-    cd backend
-    python3 -m venv venv && source venv/bin/activate
-    pip install -r requirements.txt
-    cp .env.example .env   # then add your keys
-    uvicorn app:app --reload
+![A WhatsApp chat turned into eight dated events, each with a tick box: promises, a missed date, a reason and a payment.](docs/images/whatsapp-import.png)
 
-Website, in a second terminal:
+### It keeps learning
 
-    cd frontend
-    npm install
-    npm run dev
+- **Each customer:** advice changes with every promise, payment and missed date
+- **The shop:** it learns which approach gets paid in which situation, and uses that for new customers, with no names shared
+- **The owner:** change a draft once, and the next drafts follow your greeting, language and length
 
-Open the address it prints, open the desk, click the shop name at the bottom left, and press **Sync memory** once (about two minutes for the demo ledger).
-If the demo data changes, set a new `HINDSIGHT_BANK` name in `.env` before syncing, so old memories do not mix in.
-On Groq's free tier a live round takes about a minute, and so does *Run live*.
+## Memory is the product
 
-Tests (no keys needed): `pip install httpx`, then `python test_app.py` in `backend`, and
-`npm test` in `frontend`.
+Take Hindsight away and Recall is one more reminder app. It uses all three operations:
 
-## Limits
+| Operation | What Recall does with it | Code in `backend/memory.py` |
+| --- | --- | --- |
+| **Retain** | Saves each promise, reply, payment and message, tagged to its customer | `retain` |
+| | Saves how the owner rewrites drafts, and how well each approach has worked | `retain_edit`, `retain_lesson` |
+| **Recall** | Brings back one customer's history before a message is written | `recall`, `records` |
+| | Brings back the owner's wording and what works in the shop | `recall_shop` |
+| **Reflect** | Works out what a history means, and answers the owner's questions | `analyse`, `reflect` |
+| | Sums up what it has learned about the shop and the owner's style | `learned` |
+| | Writes the suggestion itself if Groq fails | `recommend` |
 
-- The demo ledger is synthetic: the shop, customers and amounts are invented.
-- Groq's free plan allows about 100 requests a day for each model. When one is used up, Recall moves to the next in
-  `GROQ_BACKUP_MODELS`. After that it falls back to fixed rules and says so.
-- With one or two promises on record, the Pakka Meter is a hint, not a verdict.
-- The chat reader takes the newest 120 messages, and sends them to Groq. Without Groq it uses a short phrase list.
-- "Came in after your messages" means a payment followed a message. It does not prove the message caused it.
-- The learning replay uses the fixed rules. Only *Run live* and suggestions marked Hindsight come from memory.
-- Each live run and each game adds a new test customer's memories to the Hindsight bank.
-- Bills are stored in the browser; only the history is stored in Hindsight.
-- There is no login, so do not put real customer data on a public copy.
-- Resetting the sample data does not clear the Hindsight bank.
+Every memory is tagged `customer:<id>`, so one customer's history never reaches another. Shop lessons hold only a
+situation, an approach and a result. There is more in [docs/HINDSIGHT.md](docs/HINDSIGHT.md).
+
+To watch it learn with nothing scripted, open **Watch it learn** and press **Run live**. It teaches a new Hindsight memory
+one customer's history, step by step, and asks for advice along the way.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[WhatsApp chat, voice or typing] --> B[Ledger in the browser]
+  B -->|retain| H[(Hindsight)]
+  B --> D{Plain rules: message, call, visit or wait?}
+  D --> G[Groq writes a draft]
+  H -->|recall and reflect| G
+  G --> C{Code checks the draft}
+  C -->|rejected, with the reason| G
+  C -->|passed| O[Owner edits and approves]
+  O -->|retain| H
+```
+
+**The AI writes. Code checks. The owner decides.** In testing, the AI drafted a 2% discount nobody had approved, asked for
+money by a date that had passed, and said an invoice was attached when it was not. Better prompts were not enough, so
+[`backend/recommend.py`](backend/recommend.py) now rejects those drafts and asks again, with the reason.
+
+- **Who to contact** is decided by plain rules in [`frontend/src/round.js`](frontend/src/round.js), so nobody is chased before the day they promised
+- **Dates and words** from a chat always come from the chat itself, never from the model
+- **Groq limits** are handled by moving to the next model. If no AI is available, Recall uses fixed rules and says so on screen
+
+| Part | Built with |
+| --- | --- |
+| Website | React 19, Vite, Motion |
+| Server | Python, FastAPI |
+| Memory | Hindsight |
+| AI models | Groq: `gpt-oss-120b`, then `qwen3.8-27b` and `gpt-oss-20b` |
+| Hosting | Vercel and Railway |
+
+## Run it yourself
+
+You need Python 3.12, Node 22.12 or newer, and keys for [Hindsight](https://ui.hindsight.vectorize.io) and
+[Groq](https://groq.com/). Without keys, the website still runs on fixed rules.
+
+**Server**
+
+```bash
+cd backend
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # add your keys here, never in Git
+uvicorn app:app --reload
+```
+
+**Website**, in a second terminal
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the address it prints and choose **Open the desk**. Click the shop name at the bottom left, then press
+**Sync memory** once. The demo shop takes about two minutes.
+
+**Tests**, with no keys needed
+
+```bash
+cd backend && pip install httpx && python test_app.py
+```
+
+```bash
+cd frontend && npm test
+```
+
+## Honest limits
+
+- **The demo shop is invented**, with its customers and amounts. The AI and the memory are real.
+- **There is no login yet**, and bills are kept in one browser. Do not enter real customers on a public copy.
+- **The game says which replies you are getting.** If the server is not connected, it uses lines written in advance.
+- **The slider in Watch it learn uses fixed rules.** *Run live* uses Hindsight.
+- **The Pakka Meter needs history.** With one or two promises it is a hint, not a verdict.
+- **Groq's free plan is small**, about 100 requests a day for each model.
+- **A payment after a message is not proof** that the message caused it.
+
+**Next:** accounts and backup, then a trial with real shopkeepers.
+
+## Team
+
+Built for HackwithHyderabad 4.0 by Rayyan Shaikh, Madhulika and Rekha Sree.
