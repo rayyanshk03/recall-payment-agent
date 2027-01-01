@@ -84,6 +84,10 @@ class SyncIn(BaseModel):
     customers: list[Customer] = Field(max_length=100)
 
 
+class ForgetIn(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+
+
 class ChatLine(BaseModel):
     date: date
     sender: Literal["customer", "owner"]
@@ -322,6 +326,13 @@ async def duel(body: DuelIn, request: Request, owner: Owner):
         "promise_date": day,
         "records": len(records),
     }
+
+
+@app.post("/api/forget")
+async def forget(body: ForgetIn, request: Request, owner: Owner):
+    if not owner:  # the demo memory is shared, so no visitor may erase it
+        raise HTTPException(403, "Sign in to delete a customer's memory.")
+    return {"forgotten": await call(memory_of(request, owner).forget(body.id))}
 
 
 @app.post("/api/style")

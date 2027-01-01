@@ -13,6 +13,7 @@ import Ask from './Ask.jsx'
 import PakkaMeter from './PakkaMeter.jsx'
 import PromiseTracker from './PromiseTracker.jsx'
 import ConflictBanner from './ConflictBanner.jsx'
+import EditCustomer from './EditCustomer.jsx'
 import { Bills, Records, Timeline } from './Profile.jsx'
 
 const KINDS = { promise: 'Promise', broken_promise: 'Missed promise', payment: 'Payment', reply: 'Reply', message: 'You sent', feedback: 'Feedback' }
@@ -39,10 +40,28 @@ function PlanNote({ decision }) {
   )
 }
 
-export default function Customer({ customer, customers, memory, setMemory, onAdd, onEdit, backend, synced }) {
+function Manage({ onEdit, onRemove }) {
+  const [state, setState] = useState('') // '', 'busy' or what went wrong
+  const remove = async () => {
+    setState('busy')
+    setState(await onRemove())
+  }
+  return (
+    <>
+      <div className="actions">
+        <button className="primary" onClick={onEdit} disabled={state === 'busy'}>Edit details</button>
+        <button className="secondary remove" onClick={remove} disabled={state === 'busy'}>{state === 'busy' ? 'Deleting…' : 'Delete customer'}</button>
+      </div>
+      {state && state !== 'busy' && <p role="alert">{state}</p>}
+    </>
+  )
+}
+
+export default function Customer({ customer, customers, memory, setMemory, onAdd, onEdit, onChange, onRemove, backend, synced }) {
   const invoice = openInvoice(customer)
   const { advice, source } = useAdvice(customer, customers, memory, backend, synced)
   const [tab, setTab] = useState('action')
+  const [editing, setEditing] = useState(false)
 
   return (
     <>
@@ -113,7 +132,10 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
           </>
         )}
 
-        {tab === 'details' && (
+        {tab === 'details' && editing && (
+          <EditCustomer customer={customer} onClose={() => setEditing(false)} onSave={(...change) => { onChange(customer.id, ...change); setEditing(false) }} />
+        )}
+        {tab === 'details' && !editing && (
           <>
             <section className="panel">
               <h3>Customer info</h3>
@@ -175,6 +197,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
                   <span>{customer.events.length}</span>
                 </div>
               </div>
+              <Manage onEdit={() => setEditing(true)} onRemove={() => onRemove(customer)} />
             </section>
             <ConflictBanner customer={customer} />
           </>

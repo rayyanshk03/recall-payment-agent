@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Import from './Import.jsx'
+import { findSame } from './ledger.js'
+import { openInvoice, balance, rupees } from './advice.js'
 
 const SAMPLE = `name,business,amount,due_date
 Priya,Priya Textiles,25000,2026-12-10
@@ -53,11 +55,17 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
   const [way, setWay] = useState('chat')
   const [csv, setCsv] = useState('')
   const [notice, setNotice] = useState('')
-  const preview = csv ? readRows(csv) : []
+  const [twin, setTwin] = useState(null) // a customer already in the shop who looks the same
+  const [keepTwins, setKeepTwins] = useState(false)
+  const rows = csv ? readRows(csv) : []
+  const twins = rows.filter((r, i) => findSame(customers, r) || findSame(rows.slice(0, i), r))
+  const preview = keepTwins ? rows : rows.filter((r) => !twins.includes(r))
 
   const submit = (e) => {
     e.preventDefault()
     const f = Object.fromEntries(new FormData(e.target))
+    const found = findSame(customers, f)
+    if (found && found.id !== twin?.id) return setTwin(found) // ask once; pressing Add again means yes
     onOpen(onAdd({ name: f.name.trim(), business: f.business.trim(), phone: f.phone.trim(), amount: Number(f.amount), dueDate: f.dueDate }))
   }
 
@@ -84,15 +92,21 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
         </div>
       </header>
       {way === 'chat' && <Import customers={customers} backend={backend} onSave={onImport} />}
-      {way === 'form' && <form className="panel form full" onSubmit={submit}>
+      {way === 'form' && <form className="panel form full" onSubmit={submit} onChange={() => setTwin(null)}>
         <h3>New customer</h3>
         <label>Customer name<input name="name" required pattern=".*\S.*" /></label>
         <label>Business name<input name="business" required pattern=".*\S.*" /></label>
         <label>WhatsApp number (optional)<input name="phone" type="tel" pattern="[0-9+ \-]{10,16}" /></label>
         <label>Amount due (₹)<input name="amount" type="number" min="1" required /></label>
         <label>Due date<input name="dueDate" type="date" required /></label>
+        {twin && (
+          <p className="twin" role="alert">
+            {twin.business} ({twin.name}) is already in your shop{openInvoice(twin) ? ` and owes ${rupees(balance(openInvoice(twin)))}` : ''}. Is this someone new?
+          </p>
+        )}
         <div className="actions">
-          <button className="primary">Add</button>
+          {twin && <button type="button" className="primary" onClick={() => onOpen(twin.id)}>Open the one I have</button>}
+          <button className={twin ? 'secondary' : 'primary'}>{twin ? 'Add anyway' : 'Add'}</button>
           <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
         </div>
       </form>}
@@ -102,8 +116,13 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
         <p className="muted">Columns: <code>name, business, amount, due_date</code> (YYYY-MM-DD), and <code>phone</code> if you have it. One customer per row.</p>
         <label>Pick a file<input type="file" accept=".csv,text/csv" onChange={onFile} /></label>
         <label>Or paste the CSV<textarea rows="5" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={SAMPLE} /></label>
-        {csv && preview.length === 0 && (
+        {csv && rows.length === 0 && (
           <p className="muted">No valid rows found. Check the headers and the date format (YYYY-MM-DD).</p>
+        )}
+        {twins.length > 0 && (
+          <label className="twin"><input type="checkbox" checked={keepTwins} onChange={(e) => setKeepTwins(e.target.checked)} />
+            {twins.length} {twins.length === 1 ? 'row looks' : 'rows look'} like a customer you already have, so {twins.length === 1 ? 'it is' : 'they are'} left out. Tick to add {twins.length === 1 ? 'it' : 'them'} anyway.
+          </label>
         )}
         {preview.length > 0 && (
           <>

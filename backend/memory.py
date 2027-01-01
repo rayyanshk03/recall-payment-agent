@@ -135,6 +135,22 @@ class Memory:
             tags=[tag(customer.id), f"invoice:{event.invoice_id}", f"type:{event.type}"],
         )
 
+    async def forget(self, customer_id):
+        """Erase every record of one customer, and what was worked out from them."""
+        gone = set()
+        while True:
+            page = await self.client.alist_documents(
+                bank_id=self.bank_id, tags=[tag(customer_id)], tags_match="any_strict", limit=100
+            )
+            ids = {item["id"] if isinstance(item, dict) else item.id for item in page.items}
+            if not ids:
+                return len(gone)
+            if ids <= gone:
+                raise RuntimeError("records are still there after deleting them")
+            for document_id in ids - gone:
+                await self.client.documents.delete_document(self.bank_id, document_id)
+            gone |= ids
+
     async def recall(self, customer):
         response = await self.client.arecall(
             bank_id=self.bank_id,

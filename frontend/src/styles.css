@@ -199,7 +199,7 @@ td small { display: block; }
 .form select { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-family: inherit; font-size: 14px; }
 .title .segment select { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); min-width: 220px; font: inherit; }
 .csv-preview { list-style: none; padding: 10px 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.csv-preview li { padding: 4px 10px; background: var(--wash); border-radius: 8px; }
+.csv-preview li { display: block; padding: 4px 10px; background: var(--wash); border-radius: 8px; }
 .csv-preview li.muted { background: none; padding-left: 0; }
 .form textarea { font-family: var(--mono); font-size: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); resize: vertical; width: 100%; box-sizing: border-box; }
 .form input[type=file] { font: inherit; }
@@ -586,3 +586,9 @@ aside::-webkit-scrollbar-thumb { background: var(--edge-dark); border-radius: 4p
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Edit, delete and the "already in your shop" question */
+.secondary.remove { color: #b3261e; border-color: #e3b4b0; }
+.twin { margin: 0; padding: 14px 18px; border-radius: 18px; background: #ffe9d6; font-weight: 600; }
+.form label.twin { flex-direction: row; align-items: flex-start; gap: 10px; }
+.form label.twin input { width: auto; margin-top: 4px; }

@@ -148,6 +148,7 @@ cd frontend && npm test
 - **The demo shop is invented**, with its customers and amounts. The AI and the memory are real.
 - **Sign-in needs setting up** ([how](DEPLOY.md)). With it, each shop has its own memory that no other account can reach.
 - **Bills are saved online once you sign in**, with a copy on the device. Changes made without internet wait there and go up later. Without sign-in they stay in one browser.
+- **Deleting a customer erases their bills and their records in Hindsight.** Messages the owner edited stay, because Recall learns writing style from them.
 - **The game says which replies you are getting.** If the server is not connected, it uses lines written in advance.
 - **The slider in Watch it learn uses fixed rules.** *Run live* uses Hindsight.
 - **The Pakka Meter needs history.** With one or two promises it is a hint, not a verdict.

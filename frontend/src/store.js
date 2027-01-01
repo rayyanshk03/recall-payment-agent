@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import data from '../../backend/data/sample_data.json'
 import { balance, openInvoice } from './advice.js'
 import { account, canSignIn, remote } from './auth.js'
-import { addOp, apply, clearOp, createLedger, eventsOp } from './ledger.js'
+import { addOp, apply, clearOp, createLedger, editOp, eventsOp } from './ledger.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
 const read = (key) => {
@@ -83,10 +83,10 @@ if (online && !locked) {
   setInterval(() => online.waiting() && again(), 20000)
 }
 
-// Signing out leaves no customers behind in this browser, unless something has not been saved online yet.
 // How many changes are not online yet, and whether the last try failed.
 const progress = () => (online ? { left: online.waiting(), failed: online.failed() } : { left: 0, failed: false })
 
+// Signing out leaves no customers behind in this browser, unless something has not been saved online yet.
 export async function closeShop() {
   if (!online || locked) return true
   const saved = await online.sync()
@@ -161,6 +161,9 @@ export function useCustomers() {
     change(old ? eventsOp(old.id, customer.events.filter((e) => !old.events.includes(e))) : addOp(customer))
   }
 
+  const editCustomer = (id, set, bill) => change(editOp(id, set, bill))
+  const removeCustomer = (id) => change(clearOp([id]))
+
   const reset = () => (ledger === 'demo' ? setCustomers(START) : change(clearOp(customers.map((c) => c.id))))
 
   // Customers typed in before accounts existed. They move only when the owner says they are theirs.
@@ -171,7 +174,7 @@ export function useCustomers() {
     setOlder([])
   }
 
-  return { customers, addEvent, saveCustomer, reset, older, claimOlder, saving }
+  return { customers, addEvent, saveCustomer, editCustomer, removeCustomer, reset, older, claimOlder, saving }
 }
 
 export const owed = (c) => c.invoices.reduce((sum, i) => sum + balance(i), 0)

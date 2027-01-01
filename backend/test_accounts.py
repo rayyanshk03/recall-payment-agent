@@ -29,6 +29,16 @@ class Banks:
     async def aretain(self, bank_id, content, document_id, tags, **_):
         self.banks.setdefault(bank_id, {})[document_id] = (content, tags)
 
+    async def alist_documents(self, bank_id, tags, limit, **_):
+        return NS(items=[{"id": i} for i, (_, t) in self.banks.get(bank_id, {}).items() if set(t) & set(tags)][:limit])
+
+    @property
+    def documents(self):
+        return self
+
+    async def delete_document(self, bank_id, document_id):
+        del self.banks[bank_id][document_id]
+
     def found(self, bank_id, tags):
         return [c for c, t in self.banks.get(bank_id, {}).values() if set(t) & set(tags)]
 
@@ -62,6 +72,14 @@ with TestClient(app) as api:
     assert api.post("/api/style", json=edit, headers=as_(token(asha))).status_code == 200
     learn = lambda who: api.post("/api/learned", json={"id": "own-shop", "topic": "style"}, headers=who).json()["answer"]
     assert "asha style" in learn(as_(token(asha))) and learn(as_(token(bilal))) == "nothing" and learn({}) == "nothing"
+
+    # Deleting a customer erases it from that shop only, and nobody can erase the shared demo.
+    forget = lambda who: api.post("/api/forget", json={"id": "same-id"}, headers=who)
+    assert forget({}).status_code == 403
+    assert forget(as_(token(bilal))).json() == {"forgotten": 1} and forget(as_(token(bilal))).json() == {"forgotten": 0}
+    assert ask(as_(token(bilal))).json()["answer"] == "nothing"
+    assert "asha secret" in ask(as_(token(asha))).json()["answer"] and "demo note" in ask({}).json()["answer"]
+    assert "asha style" in learn(as_(token(asha))), "what the shop learned stays"
 
     # Anything wrong with a token is refused. It never falls back to the demo.
     bad = {

@@ -1,6 +1,6 @@
 // Run: node src/ledger.test.mjs
 import assert from 'node:assert/strict'
-import { addOp, clearOp, createLedger, eventsOp, withEvents } from './ledger.js'
+import { addOp, clearOp, createLedger, editOp, eventsOp, findSame, withEdit, withEvents } from './ledger.js'
 
 const ramesh = () => ({ id: 'c1', name: 'Ramesh', business: 'Cloth', invoices: [{ id: 'I1', amount: 1000, paid: 0, due_date: '2027-01-01' }], events: [] })
 const pay = (amount, date = '2027-01-02') => ({ date, type: 'payment', invoice_id: 'I1', text: 'Paid', amount })
@@ -91,5 +91,43 @@ b.change(eventsOp('c1', [pay(1)]))
 await b.sync()
 assert.deepEqual([...db.rows.keys()], ['c2'])
 assert.equal(b.waiting(), 0)
+
+// Two phones edit different things while a payment comes in: all three are kept.
+const db2 = database()
+const x = phone(db2.remote), y = phone(db2.remote)
+x.change(addOp(ramesh()))
+await x.sync(); await y.sync()
+db2.net.before = async () => { y.change(editOp('c1', { phone: '9876543210' }), eventsOp('c1', [pay(300)])); await y.sync() }
+x.change(editOp('c1', { name: 'Ramesh K' }, { id: 'I1', amount: 1200 }))
+await x.sync()
+const both = db2.rows.get('c1').doc
+assert.deepEqual([both.name, both.phone, both.invoices[0].amount, both.invoices[0].paid], ['Ramesh K', '9876543210', 1200, 300])
+// An edit made offline, then sent twice, changes nothing the second time.
+db2.net.loseAnswer = 1
+x.change(editOp('c1', { business: 'Silk' }))
+await x.sync(); await x.sync()
+assert.equal(db2.rows.get('c1').doc.business, 'Silk')
+// Editing someone who was deleted elsewhere does not bring them back.
+y.change(clearOp(['c1'])); await y.sync()
+x.change(editOp('c1', { name: 'Ghost' })); await x.sync()
+assert.equal(db2.rows.size, 0)
+assert.equal(x.customers().length, 0)
+
+// Bills: never below what was paid, a payment cut short by a wrong bill comes back, dates stay in order.
+const edit = (c, set, bill) => withEdit(c, { set, bill })
+const part = withEvents(ramesh(), eventsOp('c1', [pay(400)]).events)
+assert.equal(edit(part, {}, { id: 'I1', amount: 100 }).invoices[0].amount, 400)
+const tooSmall = withEvents(ramesh(), eventsOp('c1', [pay(2000)]).events)
+assert.equal(edit(tooSmall, {}, { id: 'I1', amount: 5000 }).invoices[0].paid, 2000)
+const moved = edit({ ...ramesh(), invoices: [{ id: 'I1', amount: 1, paid: 0, issued_date: '2027-01-01', due_date: '2027-01-11', terms_days: 10 }] }, {}, { id: 'I1', due_date: '2026-12-20' }).invoices[0]
+assert.deepEqual([moved.issued_date, moved.due_date, moved.terms_days], ['2026-12-20', '2026-12-20', 0])
+assert.equal('phone' in edit({ ...ramesh(), phone: '98' }, { phone: '' }), false)
+
+// Who counts as the same customer.
+const shop = [{ ...ramesh(), phone: '+91 98765 43210' }]
+assert.ok(findSame(shop, { name: 'X', business: 'Y', phone: '9876543210' }))
+assert.ok(findSame(shop, { name: ' ramesh', business: 'CLOTH ', phone: '' }))
+assert.ok(!findSame(shop, { name: 'Ramesh', business: 'Steel', phone: '' }))
+assert.ok(!findSame([ramesh()], { name: 'A', business: 'B', phone: '' }))
 
 console.log('Online ledger checks passed.')

@@ -17,7 +17,7 @@ import SignIn, { Unreachable } from './SignIn.jsx'
 import { account } from './auth.js'
 
 export default function App() {
-  const { customers, addEvent, saveCustomer, reset, older, claimOlder, saving } = useCustomers()
+  const { customers, addEvent, saveCustomer, editCustomer, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
   const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
@@ -92,6 +92,27 @@ export default function App() {
     setSynced((n) => n + 1)
   }
 
+  const edit = (id, set, bill) => {
+    editCustomer(id, set, bill)
+    setRound(null) // its drafts were written for the old details
+  }
+  // Returns what went wrong, or nothing. Memory goes first: once the customer is gone, nobody could find it again.
+  const remove = async (gone) => {
+    if (!window.confirm(`Delete ${gone.business}, with its bills${account ? ', history and memory, on every device' : ' and history'}? This cannot be undone.`)) return ''
+    if (account && ledger === 'mine') {
+      try {
+        await post('forget', { id: gone.id })
+      } catch {
+        if (gone.events.length) return 'Not deleted. Recall could not reach its memory to clear it. Check your internet and try again.'
+      }
+    }
+    removeCustomer(gone.id)
+    setRound((r) => r && { ...r, items: r.items.filter((i) => i.customer.id !== gone.id), total: r.total - r.items.filter((i) => i.customer.id === gone.id).length })
+    setNotice(`${gone.business} deleted`)
+    setView('list')
+    return ''
+  }
+
   const startOver = () => {
     if (!window.confirm(ledger === 'demo' ? 'Reset the demo ledger?' : `Remove every customer from your shop${account ? ', on every device' : ''}? This cannot be undone.`)) return
     reset()
@@ -133,7 +154,7 @@ export default function App() {
         ) : view === 'memorytest' ? (
           <MemoryTest customers={customers} backend={backend} />
         ) : customer ? (
-          <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} backend={backend} synced={synced} />
+          <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} onChange={edit} onRemove={remove} backend={backend} synced={synced} />
         ) : (
           <Today customers={customers} onOpen={setView} onRound={() => setView('round')} />
         )}
