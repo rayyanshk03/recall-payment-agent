@@ -1,20 +1,21 @@
 import { ArrowRight } from 'lucide-react'
 import Headline from './Headline.jsx'
+import Sale from './Sale.jsx'
 import Reminder from './Reminder.jsx'
 import { UpiSetup } from './PayLink.jsx'
-import { formatDate, rupees } from './advice.js'
+import { formatDate, openBills, rupees } from './advice.js'
 import { collectedInMonth, promises } from './history.js'
 import { outlook, pakka } from './pakka.js'
 import { alerts } from './promises.js'
 import { planRound } from './round.js'
-import { isOverdue, owed, today } from './store.js'
+import { overdue, owed, today } from './store.js'
 import { t } from './i18n.js'
 import { Say } from './Say.jsx'
 
 const sum = (list) => list.reduce((s, c) => s + owed(c), 0)
 
-export default function Today({ customers, onOpen, onRound }) {
-  const open = customers.filter((c) => owed(c) > 0)
+export default function Today({ customers, onSale, onOpen, onRound }) {
+  const open = customers.flatMap(openBills)
   const plan = planRound(customers, today)
   const doing = (action) => plan.filter((p) => p.decision.action === action).length
   const contact = plan.length - doing('wait')
@@ -33,8 +34,10 @@ export default function Today({ customers, onOpen, onRound }) {
       <Headline
         title={t('Money waiting')}
         value={rupees(sum(customers))}
-        text={t(open.length === 1 ? '{n} open bill. {late} is overdue, and {month} came in this month.' : '{n} open bills. {late} is overdue, and {month} came in this month.', { n: open.length, late: rupees(sum(customers.filter(isOverdue))), month: rupees(collectedInMonth(customers, today)) })}
+        text={t(open.length === 1 ? '{n} open bill. {late} is overdue, and {month} came in this month.' : '{n} open bills. {late} is overdue, and {month} came in this month.', { n: open.length, late: rupees(customers.reduce((s, c) => s + overdue(c), 0)), month: rupees(collectedInMonth(customers, today)) })}
       />
+
+      <Sale customers={customers} onSale={onSale} onOpen={onOpen} />
 
       {plan.length > 0 && (
         <button className="round-call" onClick={onRound}>

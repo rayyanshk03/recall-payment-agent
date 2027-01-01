@@ -53,19 +53,20 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
       ...(parsed.type === 'payment' && parsed.amount ? { amount: parsed.amount } : {}),
       ...(parsed.type === 'promise' && (parsed.promiseDate || parsed.date) ? { promise_date: parsed.promiseDate || parsed.date } : {}),
     }
-    onRecord(parsed.customer.id, event)
+    const events = [event]
 
     // If there's also a promise in the same sentence
     if (parsed.promiseDate && parsed.type === 'payment') {
-      const promiseEvent = {
+      events.push({
         date: parsed.date,
         type: 'promise',
         invoice_id: inv.id,
         text: `[Voice] Will clear remaining by ${englishDate(parsed.promiseDate)}`,
         promise_date: parsed.promiseDate,
-      }
-      onRecord(parsed.customer.id, promiseEvent)
+      })
     }
+
+    onRecord(parsed.customer.id, events)
 
     setStage('saved')
     setTimeout(() => {

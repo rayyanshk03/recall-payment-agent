@@ -20,7 +20,7 @@ export function Bills({ customer }) {
         <tbody>
           {customer.invoices.map((i) => (
             <tr key={i.id}>
-              <td>{i.id}</td>
+              <td>{i.id}{i.item && <small>{i.item}</small>}</td>
               <td>{rupees(i.amount)}</td>
               <td>{i.terms_days != null ? t('{n} days', { n: i.terms_days }) : '–'}</td>
               <td>{formatDate(i.due_date)}</td>
@@ -65,7 +65,7 @@ export function Records({ customer }) {
 export function Timeline({ customer }) {
   const bills = customer.invoices
     .filter((i) => i.issued_date)
-    .map((i) => ({ date: i.issued_date, type: 'invoice', text: t('{bill}: {amount} credit given, {n}-day terms.', { bill: i.id, amount: rupees(i.amount), n: i.terms_days }) }))
+    .map((i) => ({ date: i.issued_date, type: 'invoice', text: t('{bill}: {amount} credit given, {n}-day terms.', { bill: i.id, amount: rupees(i.amount), n: i.terms_days }) + (i.item ? ` ${i.item}` : '') }))
   // Stable sort: a bill comes before anything recorded on the same day.
   const entries = [...bills, ...customer.events].sort((a, b) => a.date.localeCompare(b.date))
   return (

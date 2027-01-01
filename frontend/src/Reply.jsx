@@ -82,7 +82,7 @@ export default function Reply({ customer, invoiceId, onAdd, onDetails, ai }) {
     e.preventDefault()
     const { events, set } = accepted(rows, { invoiceId, movedFrom: before && written >= before.date ? before.promise_date : undefined })
     if (Object.keys(set).length) onDetails(set)
-    events.forEach(onAdd)
+    if (events.length) onAdd(events)
     clear()
     setHint(t('Saved.'))
   }

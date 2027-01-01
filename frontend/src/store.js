@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import data from '../../backend/data/sample_data.json'
-import { balance, openInvoice } from './advice.js'
+import { balance, openBills, openInvoice } from './advice.js'
 import { account, canSignIn, remote } from './auth.js'
-import { addOp, apply, clearOp, createLedger, editOp, eventsOp, redateOp } from './ledger.js'
+import { addOp, apply, billOp, clearOp, createLedger, editOp, eventsOp, redateOp, unbillOp } from './ledger.js'
 import { t } from './i18n.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
@@ -133,10 +133,13 @@ export function useEdits() {
   return { edits, addEdit: (edit) => setEdits((list) => [...list, edit].slice(-20)), forget }
 }
 
-export function newCustomer({ name, business, phone, amount, dueDate }) {
+export function newBill({ amount, dueDate, item }) {
   const issued = dueDate < today ? dueDate : today
-  const invoice = { id: 'INV-' + shortId().slice(0, 5).toUpperCase(), amount, due_date: dueDate, issued_date: issued, terms_days: daysLate(dueDate) * -1 + daysLate(issued), paid: 0, status: 'unpaid' }
-  return { id: 'c' + shortId(), name, business, ...(phone && { phone }), invoices: [invoice], events: [] }
+  return { id: 'INV-' + shortId().slice(0, 5).toUpperCase(), amount, due_date: dueDate, issued_date: issued, terms_days: daysLate(dueDate) * -1 + daysLate(issued), paid: 0, status: 'unpaid', ...(item && { item }) }
+}
+
+export function newCustomer({ name, business, phone, ...bill }) {
+  return { id: 'c' + shortId(), name, business, ...(phone && { phone }), invoices: [newBill(bill)], events: [] }
 }
 
 // One way to change the ledger, wherever it is kept.
@@ -154,7 +157,9 @@ export function useCustomers() {
 
   const change = (...ops) => (online ? online.change(...ops) : setCustomers((list) => ops.reduce(apply, list)))
 
-  const addEvent = (id, event) => change(eventsOp(id, [event]))
+  const addEvents = (id, events) => change(eventsOp(id, events))
+  const addBill = (id, bill) => change(billOp(id, bill))
+  const removeBill = (id, billId) => change(unbillOp(id, billId))
 
   // Adds a customer. For one already in the ledger, only what is new is added.
   const saveCustomer = (customer) => {
@@ -176,11 +181,13 @@ export function useCustomers() {
     setOlder([])
   }
 
-  return { customers, addEvent, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving }
+  return { customers, addEvents, addBill, removeBill, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving }
 }
 
 export const owed = (c) => c.invoices.reduce((sum, i) => sum + balance(i), 0)
 export const missedCount = (c) => c.events.filter((e) => e.type === 'broken_promise').length
+export const overdueBills = (c) => openBills(c).filter((i) => i.due_date < today)
+export const overdue = (c) => overdueBills(c).reduce((sum, i) => sum + balance(i), 0)
 export const isOverdue = (c) => openInvoice(c)?.due_date < today
 export const daysLate = (date) => Math.round((new Date(today) - new Date(date)) / 86400000)
 

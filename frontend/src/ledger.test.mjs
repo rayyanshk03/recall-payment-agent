@@ -1,6 +1,7 @@
 // Run: node src/ledger.test.mjs
 import assert from 'node:assert/strict'
-import { addOp, clearOp, createLedger, editOp, eventsOp, findSame, redateOp, withDate, withEdit, withEvents } from './ledger.js'
+import { addOp, billOp, clearOp, createLedger, editOp, eventsOp, findSame, redateOp, spread, unbillOp, withDate, withEdit, withEvents } from './ledger.js'
+import { openInvoice } from './advice.js'
 
 const ramesh = () => ({ id: 'c1', name: 'Ramesh', business: 'Cloth', invoices: [{ id: 'I1', amount: 1000, paid: 0, due_date: '2027-01-01' }], events: [] })
 const pay = (amount, date = '2027-01-02') => ({ date, type: 'payment', invoice_id: 'I1', text: 'Paid', amount })
@@ -153,3 +154,38 @@ assert.ok(!findSame([ramesh()], { name: 'A', business: 'B', phone: '' }))
 }
 
 console.log('Online ledger checks passed.')
+
+// A new bill for someone already in the shop: once, however often it is sent, and it can be taken back.
+{
+  const db = database()
+  const a = phone(db.remote), b = phone(db.remote)
+  const bill = (id, amount, due_date) => ({ id, amount, paid: 0, due_date })
+  a.change(addOp(ramesh()))
+  await a.sync(); await b.sync()
+  db.net.loseAnswer = 1
+  a.change(billOp('c1', bill('I2', 500, '2026-12-30')))
+  b.change(billOp('c1', bill('I3', 300, '2027-01-09')))
+  await a.sync(); await b.sync(); await a.sync()
+  const now = a.customers()[0]
+  assert.deepEqual(now.invoices.map((i) => i.id).sort(), ['I1', 'I2', 'I3'], 'both phones, once each')
+  assert.equal(openInvoice(now).id, 'I2', 'the one due first is asked for first')
+
+  // 1,600 rupees pay the first bill, then the next ones, and nothing is lost or counted twice.
+  const parts = spread(now, [{ ...pay(1600), invoice_id: 'I2' }, { date: '2027-01-02', type: 'promise', invoice_id: 'I2', text: 'Rest', promise_date: '2027-01-08' }])
+  assert.deepEqual(parts.map((e) => [e.type, e.invoice_id, e.amount]), [['payment', 'I2', 500], ['payment', 'I1', 1000], ['payment', 'I3', 100], ['promise', 'I3', undefined]])
+  a.change(eventsOp('c1', parts))
+  await a.sync(); await b.sync()
+  assert.equal(b.customers()[0].invoices.reduce((s, i) => s + i.amount - i.paid, 0), 200)
+
+  // A bill with a payment or any history on it stays.
+  b.change(unbillOp('c1', 'I3'), unbillOp('c1', 'nothing'), billOp('c1', bill('I4', 50, '2027-02-01')), unbillOp('c1', 'I4'))
+  await b.sync()
+  assert.deepEqual(db.rows.get('c1').doc.invoices.map((i) => i.id).sort(), ['I1', 'I2', 'I3'])
+}
+// One bill, or a payment that fits, is saved exactly as it was told. More than everything owed stays on record.
+assert.deepEqual(spread(ramesh(), [pay(400)]), [pay(400)])
+assert.deepEqual(spread(ramesh(), [pay(5000)]), [pay(5000)])
+{
+  const two = { ...ramesh(), invoices: [...ramesh().invoices, { id: 'I2', amount: 500, paid: 0, due_date: '2027-02-01' }] }
+  assert.deepEqual(spread(two, [pay(1700)]).map((e) => [e.invoice_id, e.amount]), [['I1', 1200], ['I2', 500]])
+}

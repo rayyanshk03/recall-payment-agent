@@ -48,7 +48,7 @@ class Customer(BaseModel):
     id: str = Field(max_length=40)
     name: str = Field(max_length=80)
     business: str = Field(max_length=120)
-    invoices: list[Invoice] = Field(default=[], max_length=50)
+    invoices: list[Invoice] = Field(default=[], max_length=1000)
     events: list[Event] = Field(default=[], max_length=1000)
 
 
@@ -240,7 +240,7 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
     customer, today = body.customer, body.today
     if owner:
         body.shop = body.writer = OWN
-    invoice = next((i for i in customer.invoices if i.amount > i.paid), None)
+    invoice = min((i for i in customer.invoices if i.amount > i.paid), key=lambda i: i.due_date, default=None)
     if invoice is None:
         raise HTTPException(400, "Nothing is owed.")
     balance = invoice.amount - invoice.paid

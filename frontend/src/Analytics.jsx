@@ -1,8 +1,8 @@
 import Headline from './Headline.jsx'
 import { Columns, Donut } from './Charts.jsx'
 import { promises } from './history.js'
-import { daysLate, isOverdue, owed, today } from './store.js'
-import { openInvoice, rupees } from './advice.js'
+import { daysLate, overdueBills, today } from './store.js'
+import { balance, rupees } from './advice.js'
 import { acceptedCount, recoveredAfterMessages, totals } from './analytics.js'
 import { lessons } from './lessons.js'
 import { t } from './i18n.js'
@@ -15,12 +15,12 @@ export default function Analytics({ customers, onOpen }) {
   const approved = acceptedCount(customers)
   const kept = customers.flatMap((c) => promises(c, today)).filter((p) => p.status === 'Paid').length
 
-  const late = (c) => daysLate(openInvoice(c).due_date)
+  const late = customers.flatMap(overdueBills).map((i) => ({ days: daysLate(i.due_date), left: balance(i) }))
   const ageing = [
     [t('1–15 days'), 1, 15],
     [t('16–45 days'), 16, 45],
     [t('Over 45 days'), 46, Infinity],
-  ].map(([label, from, to]) => [label, customers.filter((c) => isOverdue(c) && late(c) >= from && late(c) <= to).reduce((s, c) => s + owed(c), 0)])
+  ].map(([label, from, to]) => [label, late.filter((i) => i.days >= from && i.days <= to).reduce((s, i) => s + i.left, 0)])
 
   return (
     <>

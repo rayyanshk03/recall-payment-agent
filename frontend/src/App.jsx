@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ledger, locked, newCustomer, unreachable, shopId, useCustomers, useEdits, today, writerId } from './store.js'
+import { ledger, locked, newBill, newCustomer, unreachable, shopId, useCustomers, useEdits, today, writerId } from './store.js'
 import { forMemory, lessons } from './lessons.js'
 import { post, useBackend } from './api.js'
 import Sidebar from './Sidebar.jsx'
@@ -15,11 +15,11 @@ import Game from './Game.jsx'
 import VoiceAgent from './VoiceAgent.jsx'
 import SignIn, { Unreachable } from './SignIn.jsx'
 import { account } from './auth.js'
-import { withDate } from './ledger.js'
+import { spread, withDate } from './ledger.js'
 import { hindi, t } from './i18n.js'
 
 export default function App() {
-  const { customers, addEvent, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
+  const { customers, addEvents, addBill, removeBill, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
   const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
@@ -29,16 +29,18 @@ export default function App() {
   const [synced, setSynced] = useState(0) // bumps when Hindsight has new memories
   const [notice, setNotice] = useState('')
 
-  const record = (id, event) => {
-    addEvent(id, event)
-    if (!backend.memory) return
+  // Takes one event, or several that came together, such as a payment and a promise for the rest.
+  const record = (id, said) => {
     const before = customers.find((c) => c.id === id)
-    post('events', { customer: before, event }).then(
+    const events = spread(before, [said].flat())
+    addEvents(id, events)
+    if (!backend.memory) return
+    Promise.all(events.map((event, i) => post('events', { customer: { ...before, events: [...before.events, ...events.slice(0, i)] }, event }))).then(
       () => setSynced((n) => n + 1),
       () => setNotice(t('Not saved to memory. Press Sync memory.')),
     )
     // A payment or a missed date settles whether the last message worked.
-    const after = customers.map((c) => (c.id === id ? { ...c, events: [...c.events, event] } : c))
+    const after = customers.map((c) => (c.id === id ? { ...c, events: [...c.events, ...events] } : c))
     saveLessons(after, customers).catch(() => setNotice(t('Not saved to memory. Press Sync memory.')))
   }
   // Sends the counts that changed, or all of them when there is nothing to compare with.
@@ -62,6 +64,18 @@ export default function App() {
     const customer = newCustomer(details)
     saveCustomer(customer)
     return customer.id
+  }
+  // A sale on credit: one more bill for this customer, or a new customer with their first. Returns how to take it back.
+  const addSale = ({ customer, name, phone, ...sale }) => {
+    setRound(null)
+    if (!customer) {
+      const id = addCustomer({ name, business: name, phone, ...sale })
+      return { id, undo: () => removeCustomer(id) }
+    }
+    const bill = newBill(sale)
+    addBill(customer.id, bill)
+    if (phone && !customer.phone) editCustomer(customer.id, { phone })
+    return { id: customer.id, undo: () => { removeBill(customer.id, bill.id); setRound(null) } }
   }
   // Waits for Hindsight, so the first suggestion already knows the chat.
   const importChat = async (customer) => {
@@ -169,7 +183,7 @@ export default function App() {
         ) : customer ? (
           <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} onChange={edit} onRedate={(event, day) => correctDay(customer.id, event, day)} onRemove={remove} backend={backend} synced={synced} />
         ) : (
-          <Today customers={customers} onOpen={setView} onRound={() => setView('round')} />
+          <Today customers={customers} onSale={addSale} onOpen={setView} onRound={() => setView('round')} />
         )}
         <footer>{backend.ai ? t('AI suggestions can be wrong. Read before you send.') : t('Offline preview: suggestions come from fixed rules, not AI.')}</footer>
       </main>

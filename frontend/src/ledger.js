@@ -1,3 +1,5 @@
+import { balance, openBills, rupees } from './advice.js'
+
 // The owner's ledger, kept online with a copy in this browser.
 // A change shows at once, waits in `ops`, and leaves that list only when the database has it.
 
@@ -9,6 +11,9 @@ export const eventsOp = (id, events) => ({ key: key(), type: 'events', id, event
 export const editOp = (id, set, bill) => ({ key: key(), type: 'edit', id, set, bill })
 // Corrects the day of one saved promise. Older events have no key, so what they say identifies them.
 export const redateOp = (id, event, promise_date) => ({ key: key(), type: 'redate', id, event, promise_date })
+// A new sale on credit to someone already in the ledger, and taking it back.
+export const billOp = (id, bill) => ({ key: key(), type: 'bill', id, bill })
+export const unbillOp = (id, billId) => ({ key: key(), type: 'unbill', id, billId })
 export const clearOp = (ids) => ({ key: key(), type: 'clear', ids })
 
 // Adds events, oldest first. A payment also comes off its bill.
@@ -22,6 +27,43 @@ export function withEvents(customer, events) {
     events: [...customer.events, ...fresh].sort((a, b) => a.date.localeCompare(b.date)),
     invoices: customer.invoices.map((i) => (paid(i) ? { ...i, paid: Math.min(i.amount, i.paid + paid(i)) } : i)),
   }
+}
+
+const withBill = (customer, bill) =>
+  customer.invoices.some((i) => i.id === bill.id) ? customer : { ...customer, invoices: [...customer.invoices, bill] }
+// Only a bill nothing has happened on yet can be taken back.
+const withoutBill = (customer, billId) => {
+  const bill = customer.invoices.find((i) => i.id === billId)
+  if (!bill || bill.paid || customer.events.some((e) => e.invoice_id === billId)) return customer
+  return { ...customer, invoices: customer.invoices.filter((i) => i !== bill) }
+}
+
+// One payment can cover several bills: its own first, then the one due soonest. Each part is saved on the bill it pays.
+// What is more than everything owed stays on the first. A promise made with the payment is about what is still unpaid.
+export function spread(customer, events) {
+  let now = customer
+  const out = []
+  for (const event of events) {
+    const open = openBills(now)
+    const own = now.invoices.find((i) => i.id === event.invoice_id)
+    let parts = [event]
+    if (event.type === 'payment' && own && event.amount > balance(own)) {
+      let left = event.amount - balance(own)
+      const rest = []
+      for (const bill of open) {
+        if (bill === own || left <= 0) continue
+        const amount = Math.min(left, balance(bill))
+        left -= amount
+        rest.push({ ...event, invoice_id: bill.id, amount })
+      }
+      const first = event.amount - rest.reduce((sum, e) => sum + e.amount, 0)
+      if (rest.length) parts = [...(first > 0 ? [{ ...event, amount: first }] : []), ...rest]
+        .map((e) => ({ ...e, text: `${event.text.slice(0, 430)} (${rupees(e.amount)} of ${rupees(event.amount)} went to this bill)` }))
+    } else if (event.type === 'promise' && own && balance(own) <= 0 && open.length) parts = [{ ...event, invoice_id: open[0].id }]
+    now = withEvents(now, parts)
+    out.push(...parts)
+  }
+  return out
 }
 
 const DAY = 86400000
@@ -61,7 +103,8 @@ export const findSame = (list, { name, business, phone }) =>
   list.find((c) => (digits(phone).length === 10 && digits(c.phone) === digits(phone)) || (same(c.name, name) && same(c.business, business)))
 
 const changed = (customer, op) =>
-  op.type === 'edit' ? withEdit(customer, op) : op.type === 'redate' ? withDate(customer, op) : withEvents(customer, op.events)
+  op.type === 'bill' ? withBill(customer, op.bill) : op.type === 'unbill' ? withoutBill(customer, op.billId)
+    : op.type === 'edit' ? withEdit(customer, op) : op.type === 'redate' ? withDate(customer, op) : withEvents(customer, op.events)
 
 export function apply(list, op) {
   if (op.type === 'add') return list.some((c) => c.id === op.customer.id) ? list : [...list, op.customer]

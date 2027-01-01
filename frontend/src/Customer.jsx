@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Footprints, Hourglass, Zap, TrendingUp, Clock, FileText } from 'lucide-react'
-import { advise, approachOf, balance, formatDate, openInvoice, rupees } from './advice.js'
+import { advise, approachOf, balance, formatDate, openBills, openInvoice, rupees } from './advice.js'
 import { decide } from './round.js'
-import { fromShop, today } from './store.js'
+import { fromShop, owed, today } from './store.js'
 import { adviseWithShop, lessonText } from './lessons.js'
 import Reply from './Reply.jsx'
 import { post } from './api.js'
@@ -76,6 +76,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
           <p className="muted">
             {invoice ? t('{bill} · {amount} · due {date}', { bill: invoice.id, amount: rupees(balance(invoice)), date: formatDate(invoice.due_date) }) : t('Fully paid')}
           </p>
+          {openBills(customer).length > 1 && <p>{t('{n} unpaid bills, {total} in all. This one is due first.', { n: openBills(customer).length, total: rupees(owed(customer)) })}</p>}
         </div>
         <div className="segment" role="group" aria-label={t('Memory')}>
           {[false, true].map((on) => (

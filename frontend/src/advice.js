@@ -16,7 +16,9 @@ const titled = (plain) => ({ title: t(plain), plain })
 
 export const balance = (invoice) => invoice.amount - invoice.paid
 
-export const openInvoice = (customer) => customer.invoices.find((i) => balance(i) > 0)
+// Unpaid bills, the one due first at the front. Money is asked for, and taken off, in this order.
+export const openBills = (customer) => customer.invoices.filter((i) => balance(i) > 0).sort((a, b) => a.due_date.localeCompare(b.due_date))
+export const openInvoice = (customer) => openBills(customer)[0]
 
 export function status(customer, today) {
   const invoice = openInvoice(customer)

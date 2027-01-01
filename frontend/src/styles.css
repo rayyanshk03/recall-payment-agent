@@ -624,3 +624,31 @@ aside::-webkit-scrollbar-thumb { background: var(--edge-dark); border-radius: 4p
 .pay-setup a { color: inherit; text-underline-offset: 3px; }
 .pay-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .smart .pay-setup { border-color: var(--edge-dark); }
+
+/* A sale on credit, typed as one line */
+.sale { margin: 0 0 18px; padding: clamp(20px, 2.6vw, 34px) clamp(20px, 3.6vw, 50px); border-radius: 36px; background: var(--lime); color: var(--night); }
+.sale small { color: inherit; font-size: 15px; }
+.sale-line strong { display: block; font: 750 20px/1.2 var(--display); }
+.sale-line input { width: 100%; margin: 4px 0 10px; padding: 6px 0; border: 0; border-bottom: 3px solid var(--night); border-radius: 0; background: none; font: 800 clamp(30px, 4.2vw, 56px)/1.2 var(--display); letter-spacing: -0.03em; }
+.sale-line input::placeholder { color: var(--night); opacity: 0.32; }
+.sale .sale-line input:focus { outline: 0; box-shadow: 0 3px 0 var(--night); border-color: var(--night); }
+.sale-check { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 8px; }
+.sale-check > label { font-weight: 600; }
+.sale-check > label input { display: block; height: 50px; margin-top: 6px; border-color: var(--night); font-size: 17px; }
+.sale-check > label input[type=number] { width: 130px; }
+.sale-check > .primary { height: 50px; padding-inline: 34px; font-size: 17px; }
+.sale-check > small { flex-basis: 100%; }
+.sale-who { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 8px; }
+.sale-who p { flex-basis: 100%; font-weight: 600; font-size: 16px; }
+.sale-who button { max-width: 100%; min-height: 50px; padding: 8px 18px; border: 2px solid var(--night); border-radius: 18px; text-align: left; overflow-wrap: anywhere; }
+.sale-who button b { display: block; font-size: 17px; }
+.sale-who button[aria-pressed=true] { background: var(--night); color: #fff; }
+.sale-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 17px; }
+.sale-saved span { flex: 1 1 260px; }
+.sale-saved button { min-height: 44px; }
+@media (max-width: 800px) {
+  .sale { border-radius: 28px; }
+  .sale-check > label { flex: 1 1 130px; }
+  .sale-check > label input, .sale-check > label input[type=number] { width: 100%; }
+  .sale-check > .primary { flex-basis: 100%; }
+}

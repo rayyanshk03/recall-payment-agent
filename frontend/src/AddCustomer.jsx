@@ -3,7 +3,8 @@ import Contacts from './Contacts.jsx'
 import Import from './Import.jsx'
 import { canPickContacts, readRows } from './people.js'
 import { findSame } from './ledger.js'
-import { openInvoice, balance, formatDate, rupees } from './advice.js'
+import { openInvoice, formatDate, rupees } from './advice.js'
+import { owed } from './store.js'
 import { t } from './i18n.js'
 import { Say } from './Say.jsx'
 
@@ -64,7 +65,7 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
         <label>{t('Due date')}<input name="dueDate" type="date" required /></label>
         {twin && (
           <p className="twin" role="alert">
-            {t(openInvoice(twin) ? '{shop} ({name}) is already in your shop and owes {amount}. Is this someone new?' : '{shop} ({name}) is already in your shop. Is this someone new?', { shop: twin.business, name: twin.name, amount: openInvoice(twin) && rupees(balance(openInvoice(twin))) })}
+            {t(openInvoice(twin) ? '{shop} ({name}) is already in your shop and owes {amount}. Is this someone new?' : '{shop} ({name}) is already in your shop. Is this someone new?', { shop: twin.business, name: twin.name, amount: rupees(owed(twin)) })}
           </p>
         )}
         <div className="actions">
