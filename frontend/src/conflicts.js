@@ -22,7 +22,7 @@ function conflictingPromises(customer) {
     for (let i = 1; i < list.length; i++) {
       const prev = list[i - 1]
       const curr = list[i]
-      if (prev.promise_date !== curr.promise_date) {
+      if (prev.promise_date !== curr.promise_date && !curr.moved_from) { // the owner already confirmed a moved one
         conflicts.push({
           type: 'conflicting_promise',
           severity: 'warning',

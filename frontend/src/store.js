@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import data from '../../backend/data/sample_data.json'
 import { balance, openInvoice } from './advice.js'
 import { account, canSignIn, remote } from './auth.js'
-import { addOp, apply, clearOp, createLedger, editOp, eventsOp } from './ledger.js'
+import { addOp, apply, clearOp, createLedger, editOp, eventsOp, redateOp } from './ledger.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
 const read = (key) => {
@@ -162,6 +162,7 @@ export function useCustomers() {
   }
 
   const editCustomer = (id, set, bill) => change(editOp(id, set, bill))
+  const redate = (id, event, day) => change(redateOp(id, event, day))
   const removeCustomer = (id) => change(clearOp([id]))
 
   const reset = () => (ledger === 'demo' ? setCustomers(START) : change(clearOp(customers.map((c) => c.id))))
@@ -174,7 +175,7 @@ export function useCustomers() {
     setOlder([])
   }
 
-  return { customers, addEvent, saveCustomer, editCustomer, removeCustomer, reset, older, claimOlder, saving }
+  return { customers, addEvent, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving }
 }
 
 export const owed = (c) => c.invoices.reduce((sum, i) => sum + balance(i), 0)

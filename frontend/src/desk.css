@@ -183,13 +183,34 @@ td:last-child { border-radius: 0 99px 99px 0; }
 .edit p { margin-top: 8px; font-size: 18px; line-height: 1.5; }
 textarea.draft { display: block; max-width: 640px; min-height: 92px; margin: 0 0 14px; padding: 4px 0 8px; border: 0; border-bottom: 2px solid #d8d5ca; border-radius: 0; background: none; font-size: 19px; line-height: 1.5; field-sizing: content; }
 textarea.draft:focus { border-color: var(--violet); box-shadow: none; }
-.reply-line { display: flex; gap: 10px; margin: 12px 0 10px; }
-.reply-line input { flex: 1; min-width: 0; }
+.reply-box textarea { width: 100%; margin-top: 12px; }
+.reply-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 12px 0 10px; }
+.reply-line label { display: flex; align-items: center; gap: 10px; }
+.reply-box .fields { margin-top: 18px; }
+.reply-found { list-style: none; margin: 12px 0 0; padding: 0; }
+.reply-found li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 18px; padding: 14px 0; border-top: 1px solid #d8d5ca; }
+.reply-found label { display: grid; grid-template-columns: 20px auto minmax(0, 1fr); align-items: baseline; gap: 14px; cursor: pointer; }
+.reply-found b { white-space: nowrap; padding: 3px 11px; border-radius: 99px 99px 5px 99px; background: #e4e1d6; font-size: 13px; }
+.reply-found .promise b { background: var(--orange-hot); }
+.reply-found .payment b { background: var(--lime); }
+.reply-found span { overflow-wrap: anywhere; line-height: 1.45; }
+.reply-found .off span { opacity: 0.55; }
+.reply-found li > small { grid-column: 1 / -1; padding-left: 34px; }
+.promise-body > button { margin-top: 10px; }
+.change-date { display: grid; gap: 14px; margin-top: 14px; padding: 18px; border-radius: 20px 20px 20px 4px; background: #e4e1d6; }
+.change-date fieldset { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+.change-date legend { padding: 0 0 8px; font-weight: 650; }
+.change-date label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 @media (max-width: 800px) {
   .drop { border-radius: 28px 28px 90px 28px; }
   .finding { border-radius: 90px 28px 28px 28px; padding: 40px 28px 32px 36px; }
   .found label { grid-template-columns: 20px auto 1fr; gap: 6px 12px; }
   .found span, .found em { grid-column: 2 / -1; }
+  .reply-found li { grid-template-columns: minmax(0, 1fr); }
+  .reply-found label { grid-template-columns: 20px minmax(0, 1fr); }
+  .reply-found b { justify-self: start; }
+  .reply-found span { grid-column: 2; }
+  .reply-found li > input { margin-left: 34px; }
   .chat-bill, .edit { grid-template-columns: minmax(0, 1fr); }
   .plain-list .move { width: auto; font-size: 14px; }
 }

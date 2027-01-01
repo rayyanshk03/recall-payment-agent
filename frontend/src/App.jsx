@@ -15,9 +15,10 @@ import Game from './Game.jsx'
 import VoiceAgent from './VoiceAgent.jsx'
 import SignIn, { Unreachable } from './SignIn.jsx'
 import { account } from './auth.js'
+import { withDate } from './ledger.js'
 
 export default function App() {
-  const { customers, addEvent, saveCustomer, editCustomer, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
+  const { customers, addEvent, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
   const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
@@ -96,6 +97,16 @@ export default function App() {
     editCustomer(id, set, bill)
     setRound(null) // its drafts were written for the old details
   }
+  // The day was typed wrong. Memory keeps one record per promise, so saving it again corrects it there too.
+  const correctDay = (id, event, promise_date) => {
+    redate(id, event, promise_date)
+    setRound(null)
+    if (!backend.memory) return
+    post('events', { customer: withDate(customers.find((c) => c.id === id), { event, promise_date }), event: { ...event, promise_date } }).then(
+      () => setSynced((n) => n + 1),
+      () => setNotice('Not saved to memory. Press Sync memory.'),
+    )
+  }
   // Returns what went wrong, or nothing. Memory goes first: once the customer is gone, nobody could find it again.
   const remove = async (gone) => {
     if (!window.confirm(`Delete ${gone.business}, with its bills${account ? ', history and memory, on every device' : ' and history'}? This cannot be undone.`)) return ''
@@ -154,7 +165,7 @@ export default function App() {
         ) : view === 'memorytest' ? (
           <MemoryTest customers={customers} backend={backend} />
         ) : customer ? (
-          <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} onChange={edit} onRemove={remove} backend={backend} synced={synced} />
+          <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} onChange={edit} onRedate={(event, day) => correctDay(customer.id, event, day)} onRemove={remove} backend={backend} synced={synced} />
         ) : (
           <Today customers={customers} onOpen={setView} onRound={() => setView('round')} />
         )}

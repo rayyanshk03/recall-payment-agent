@@ -2,7 +2,7 @@
 // Detects promise deadlines, auto-flags overdue ones, and generates proactive alerts.
 // No manual "mark as missed" needed: the system checks the calendar.
 
-import { openInvoice, balance } from './advice.js'
+import { openInvoice, formatDate } from './advice.js'
 
 // A promise with a date that has passed without a payment after it → auto-missed.
 export function promiseState(customer, promise, today) {
@@ -16,9 +16,13 @@ export function promiseState(customer, promise, today) {
 
   const paid = window.find((e) => e.type === 'payment')
   const explicitMiss = window.some((e) => e.type === 'broken_promise')
+  const next = after[nextPromise]
 
   if (paid) return { status: 'paid', label: 'Paid', tone: 'good' }
   if (explicitMiss) return { status: 'missed', label: 'Promise broken', tone: 'bad' }
+  // A new day given in time moves the promise. Given after the day had passed, the promise was missed.
+  if (next && promise.promise_date && next.date > promise.promise_date) return { status: 'missed', label: 'Missed', tone: 'bad' }
+  if (next) return { status: 'moved', label: next.promise_date ? `Moved to ${formatDate(next.promise_date)}` : 'Replaced', tone: 'warn' }
   if (!promise.promise_date) return { status: 'open', label: 'No date set', tone: 'calm' }
 
   const daysUntil = Math.round((new Date(promise.promise_date) - new Date(today)) / 86400000)
@@ -26,7 +30,7 @@ export function promiseState(customer, promise, today) {
   if (daysUntil < 0) return { status: 'overdue', label: `${Math.abs(daysUntil)}d overdue`, tone: 'bad' }
   if (daysUntil === 0) return { status: 'due_today', label: 'Due today', tone: 'warn' }
   if (daysUntil <= 2) return { status: 'soon', label: `Due in ${daysUntil}d`, tone: 'warn' }
-  return { status: 'upcoming', label: `Due ${promise.promise_date.slice(5)}`, tone: 'calm' }
+  return { status: 'upcoming', label: `Due ${formatDate(promise.promise_date)}`, tone: 'calm' }
 }
 
 // All promises for a customer, enriched with computed state
@@ -40,6 +44,23 @@ export function customerPromises(customer, today) {
     }))
     .reverse() // newest first
 }
+
+// The promise that counts now: the last one on the open bill, until it is paid.
+export function currentPromise(customer, today) {
+  const invoice = openInvoice(customer)
+  const promise = invoice && customer.events.findLast((e) => e.type === 'promise' && e.invoice_id === invoice.id)
+  return promise && promiseState(customer, promise, today).status !== 'paid' ? promise : null
+}
+
+// The customer named another day. The old promise stays in the history, because moving it says something about them.
+export const moreTime = (promise, promise_date, today) => ({
+  date: today,
+  type: 'promise',
+  invoice_id: promise.invoice_id,
+  text: `Asked for more time.${promise.promise_date ? ` Before this, the day was ${formatDate(promise.promise_date)}.` : ''}`,
+  promise_date,
+  moved_from: promise.promise_date,
+})
 
 // Proactive alerts across all customers — the system spots what needs attention
 export function alerts(customers, today) {

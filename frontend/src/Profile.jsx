@@ -4,7 +4,7 @@ import { outcome, promises } from './history.js'
 import { today } from './store.js'
 
 const KINDS = { invoice: 'Invoice created', promise: 'Promise', broken_promise: 'Missed promise', payment: 'Payment', reply: 'Reply', message: 'You sent' }
-const TONES = { Paid: 'good', Worked: 'good', Missed: 'bad', 'No payment': 'bad', 'Paid late': 'warn', Upcoming: 'calm', Waiting: 'calm' }
+const TONES = { Paid: 'good', Worked: 'good', Missed: 'bad', 'No payment': 'bad', 'Paid late': 'warn', Moved: 'warn', Upcoming: 'calm', Waiting: 'calm' }
 
 const Chip = ({ label }) => <span className={'chip ' + TONES[label]}>{label}</span>
 

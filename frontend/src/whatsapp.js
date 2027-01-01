@@ -57,6 +57,7 @@ const PAID = /\b(paid|sent|transferred|received|credited|bhej diya|bhej di|bhej 
 const EXCUSE = /\b(part|parts|instal\w*|disput\w*|quantity|short|damaged|gst|busy|shaadi|wedding|slow|mandi|cash nahi|paisa nahi|paise nahi|call me|later|thoda time|kharab|hospital|gaon|bounce|bank band)\b/i
 const ASK = /\b(payment|pending|due|bill|baki|baaki|balance|overdue|reminder|instal\w*|upi|amount|paise|paisa)\b/i
 
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 export function dayMeant(text, said) {
   let t = text.toLowerCase()
   for (const [hindi, day] of Object.entries(HINDI_DAYS)) t = t.replace(hindi, day)
@@ -66,6 +67,16 @@ export function dayMeant(text, said) {
   if (/\bkal\b/.test(t)) return addDays(said, 1)
   if (/\baaj\b/.test(t)) return said
   if (/\bmonth end\b|\bmahine ke (end|aakhir)\b/.test(t)) return new Date(Date.UTC(Number(said.slice(0, 4)), Number(said.slice(5, 7)), 0)).toISOString().slice(0, 10)
+  // "10 January", "10th of Jan" or "January 10": the next time that day comes round.
+  const named = t.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTHS.join('|')})[a-z]*\\b(?:,? (\\d{4}))?`))
+    ?? t.match(new RegExp(`\\b(${MONTHS.join('|')})[a-z]* (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4}))?`))
+  if (named) {
+    const [d, m] = /^\d/.test(named[1]) ? [named[1], named[2]] : [named[2], named[1]]
+    const month = MONTHS.indexOf(m) + 1
+    const year = Number(named[3] ?? said.slice(0, 4))
+    const day = isoDate(year, month, d)
+    return day && day < said && !named[3] ? isoDate(year + 1, month, d) : day
+  }
   const nth = t.match(/\b(\d{1,2})(?:st|nd|rd|th| tarikh| tareekh)\b/)
   if (nth) {
     const [y, m] = said.split('-').map(Number)

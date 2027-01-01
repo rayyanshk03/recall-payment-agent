@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from accounts import Accounts, signed_in
 from advisor import Advisor
-from chat import checked_events, promised
+from chat import checked_events, checked_letter, promised
 from memory import Memory
 from recommend import best_lesson, checked, confidence, signed_by_shop
 
@@ -97,6 +97,11 @@ class ChatLine(BaseModel):
 class ChatIn(BaseModel):
     today: date
     lines: list[ChatLine] = Field(min_length=1, max_length=150)
+
+
+class LetterIn(BaseModel):
+    written: date  # the day the customer wrote it
+    text: str = Field(min_length=1, max_length=5000)
 
 
 class EditIn(BaseModel):
@@ -307,6 +312,13 @@ async def read_chat(body: ChatIn, request: Request, owner: Owner):
         return {"events": []}
     found = await call(part(request, "advisor").read_chat(lines, body.today))
     return {"events": checked_events(found, lines)}
+
+
+@app.post("/api/letter")
+async def read_letter(body: LetterIn, request: Request, owner: Owner):
+    """Finds promises, payments, reasons and new details in one email. Saves nothing: the owner confirms first."""
+    found = await call(part(request, "advisor").read_letter(body.text, body.written))
+    return checked_letter(found, body.text, body.written)
 
 
 @app.post("/api/duel")

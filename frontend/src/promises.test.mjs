@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { promiseState, customerPromises, alerts, nextStep } from './promises.js'
+import { promiseState, customerPromises, currentPromise, moreTime, alerts, nextStep } from './promises.js'
 
 const today = '2025-04-15'
 
@@ -81,5 +81,15 @@ const serial = {
 }
 const escStep = nextStep(serial, serial.events[6], today)
 assert.ok(escStep.action.includes('Escalate'), 'Serial misser should get escalation')
+
+// More time asked before the day: the old promise was moved, not broken. Asked after it: it was missed.
+const before = { ...neha, events: [...neha.events, moreTime(neha.events[0], '2025-04-25', today)] }
+assert.equal(promiseState(before, before.events[0], today).status, 'moved')
+assert.equal(currentPromise(before, today).promise_date, '2025-04-25')
+assert.equal(before.events[1].moved_from, '2025-04-18')
+const after = { ...suresh, events: [...suresh.events, moreTime(suresh.events[0], '2025-04-20', today)] }
+assert.equal(promiseState(after, after.events[0], today).status, 'missed')
+assert.ok(!alerts([after], today).some((a) => a.type === 'overdue'), 'the new day is the one to watch')
+assert.equal(currentPromise({ ...neha, invoices: [{ ...neha.invoices[0], paid: 5000 }] }, today), null)
 
 console.log('✓ All promise tracker tests passed')

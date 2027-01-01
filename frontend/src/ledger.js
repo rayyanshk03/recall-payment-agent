@@ -7,6 +7,8 @@ const key = () => crypto.randomUUID()
 export const addOp = (customer) => ({ key: key(), type: 'add', customer })
 export const eventsOp = (id, events) => ({ key: key(), type: 'events', id, events: events.map((e) => ({ ...e, key: e.key ?? key() })) })
 export const editOp = (id, set, bill) => ({ key: key(), type: 'edit', id, set, bill })
+// Corrects the day of one saved promise. Older events have no key, so what they say identifies them.
+export const redateOp = (id, event, promise_date) => ({ key: key(), type: 'redate', id, event, promise_date })
 export const clearOp = (ids) => ({ key: key(), type: 'clear', ids })
 
 // Adds events, oldest first. A payment also comes off its bill.
@@ -44,17 +46,26 @@ export function withEdit(customer, { set, bill }) {
   return JSON.stringify(next) === JSON.stringify(customer) ? customer : next
 }
 
+const isEvent = (e, want) =>
+  want.key ? e.key === want.key : ['date', 'type', 'invoice_id', 'text', 'promise_date'].every((k) => e[k] === want[k])
+export function withDate(customer, { event, promise_date }) {
+  const at = customer.events.findIndex((e) => isEvent(e, event))
+  if (at < 0 || customer.events[at].promise_date === promise_date) return customer
+  return { ...customer, events: customer.events.map((e, i) => (i === at ? { ...e, promise_date } : e)) }
+}
+
 const digits = (phone) => (phone ?? '').replace(/\D/g, '').slice(-10)
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 // The same phone number, or the same person at the same business.
 export const findSame = (list, { name, business, phone }) =>
   list.find((c) => (digits(phone).length === 10 && digits(c.phone) === digits(phone)) || (same(c.name, name) && same(c.business, business)))
 
-const changed = (customer, op) => (op.type === 'edit' ? withEdit(customer, op) : withEvents(customer, op.events))
+const changed = (customer, op) =>
+  op.type === 'edit' ? withEdit(customer, op) : op.type === 'redate' ? withDate(customer, op) : withEvents(customer, op.events)
 
 export function apply(list, op) {
   if (op.type === 'add') return list.some((c) => c.id === op.customer.id) ? list : [...list, op.customer]
-  if (op.type === 'events' || op.type === 'edit') return list.map((c) => (c.id === op.id ? changed(c, op) : c))
+  if (op.type !== 'clear') return list.map((c) => (c.id === op.id ? changed(c, op) : c))
   return list.filter((c) => !op.ids.includes(c.id))
 }
 

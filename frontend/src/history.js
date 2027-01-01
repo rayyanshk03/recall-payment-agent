@@ -10,10 +10,13 @@ const upTo = (list, ...types) => {
 }
 
 export function promiseStatus(customer, promise, today) {
-  const after = upTo(later(customer.events, promise), 'promise')
+  const all = later(customer.events, promise)
+  const after = upTo(all, 'promise')
+  const next = all.find((e) => e.type === 'promise')
   const paid = after.find((e) => e.type === 'payment')
   if (paid && (!promise.promise_date || paid.date <= promise.promise_date)) return 'Paid'
   if (after.some((e) => e.type === 'broken_promise')) return 'Missed'
+  if (next && !paid && (!promise.promise_date || next.date <= promise.promise_date)) return 'Moved'
   if (!promise.promise_date || promise.promise_date >= today) return 'Upcoming'
   return paid ? 'Paid late' : 'Missed'
 }

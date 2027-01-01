@@ -1,6 +1,6 @@
 // Run: node src/ledger.test.mjs
 import assert from 'node:assert/strict'
-import { addOp, clearOp, createLedger, editOp, eventsOp, findSame, withEdit, withEvents } from './ledger.js'
+import { addOp, clearOp, createLedger, editOp, eventsOp, findSame, redateOp, withDate, withEdit, withEvents } from './ledger.js'
 
 const ramesh = () => ({ id: 'c1', name: 'Ramesh', business: 'Cloth', invoices: [{ id: 'I1', amount: 1000, paid: 0, due_date: '2027-01-01' }], events: [] })
 const pay = (amount, date = '2027-01-02') => ({ date, type: 'payment', invoice_id: 'I1', text: 'Paid', amount })
@@ -129,5 +129,27 @@ assert.ok(findSame(shop, { name: 'X', business: 'Y', phone: '9876543210' }))
 assert.ok(findSame(shop, { name: ' ramesh', business: 'CLOTH ', phone: '' }))
 assert.ok(!findSame(shop, { name: 'Ramesh', business: 'Steel', phone: '' }))
 assert.ok(!findSame([ramesh()], { name: 'A', business: 'B', phone: '' }))
+
+// A promised day typed wrong is corrected on every phone, once, without touching anything else.
+{
+  const db = database()
+  const a = phone(db.remote), b = phone(db.remote)
+  const promise = { date: '2027-01-01', type: 'promise', invoice_id: 'I1', text: 'Will pay', promise_date: '2027-01-05' }
+  a.change(addOp({ ...ramesh(), events: [promise] })) // imported events have no key
+  await a.sync(); await b.sync()
+  b.change(eventsOp('c1', [pay(100)]))
+  await b.sync()
+  db.net.loseAnswer = 1
+  a.change(redateOp('c1', promise, '2027-01-08'))
+  assert.equal(a.customers()[0].events[0].promise_date, '2027-01-08', 'shown at once')
+  await a.sync(); await a.sync(); await b.sync()
+  for (const p of [a, b]) {
+    const [c] = p.customers()
+    assert.deepEqual([c.events[0].promise_date, c.events.length, paid(c)], ['2027-01-08', 2, 100])
+  }
+  const [keyed] = eventsOp('c1', [promise]).events
+  const two = { ...ramesh(), events: [{ ...keyed, key: 'other' }, keyed] }
+  assert.deepEqual(withDate(two, { event: keyed, promise_date: '2027-01-09' }).events.map((e) => e.promise_date), ['2027-01-05', '2027-01-09'])
+}
 
 console.log('Online ledger checks passed.')

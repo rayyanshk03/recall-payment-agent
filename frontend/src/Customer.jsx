@@ -4,7 +4,7 @@ import { advise, balance, formatDate, openInvoice, rupees } from './advice.js'
 import { decide } from './round.js'
 import { fromShop, today } from './store.js'
 import { adviseWithShop } from './lessons.js'
-import { readLines } from './Import.jsx'
+import Reply from './Reply.jsx'
 import { post } from './api.js'
 import { whatsapp } from './people.js'
 import { behaviourScore } from './score.js'
@@ -16,8 +16,6 @@ import PromiseTracker from './PromiseTracker.jsx'
 import ConflictBanner from './ConflictBanner.jsx'
 import EditCustomer from './EditCustomer.jsx'
 import { Bills, Records, Timeline } from './Profile.jsx'
-
-const KINDS = { promise: 'Promise', broken_promise: 'Missed promise', payment: 'Payment', reply: 'Reply', message: 'You sent', feedback: 'Feedback' }
 
 const TABS = [
   { id: 'action', label: 'Action', icon: Zap },
@@ -58,7 +56,7 @@ function Manage({ onEdit, onRemove }) {
   )
 }
 
-export default function Customer({ customer, customers, memory, setMemory, onAdd, onEdit, onChange, onRemove, backend, synced }) {
+export default function Customer({ customer, customers, memory, setMemory, onAdd, onEdit, onChange, onRedate, onRemove, backend, synced }) {
   const invoice = openInvoice(customer)
   const { advice, source } = useAdvice(customer, customers, memory, backend, synced)
   const [tab, setTab] = useState('action')
@@ -110,7 +108,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
             {memory && <PlanNote decision={decide(customer, today)} />}
             {invoice && !advice && <section className="panel muted">Recall is thinking…</section>}
             {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} phone={customer.phone} />}
-            {invoice && <ReplyForm invoiceId={invoice.id} onAdd={onAdd} ai={backend.ai} />}
+            {invoice && <Reply customer={customer} invoiceId={invoice.id} onAdd={onAdd} onDetails={(set) => onChange(customer.id, set)} ai={backend.ai} />}
             {backend.memory && <Ask key={customer.id} customer={customer} />}
           </>
         )}
@@ -125,7 +123,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
 
         {tab === 'history' && (
           <>
-            <PromiseTracker customer={customer} />
+            <PromiseTracker customer={customer} onAdd={onAdd} onRedate={onRedate} />
             <Records customer={customer} />
             <Bills customer={customer} />
             <Timeline customer={customer} />
@@ -388,59 +386,5 @@ function Score({ customer }) {
       )}
       <small className="muted disclaimer">Illustrative demo score, not a validated credit-risk score.</small>
     </section>
-  )
-}
-
-function ReplyForm({ invoiceId, onAdd, ai }) {
-  const [hint, setHint] = useState('')
-  const [type, setType] = useState('reply')
-  const [text, setText] = useState('')
-  const [amount, setAmount] = useState('')
-  const [due, setDue] = useState('')
-  const paying = type === 'payment'
-  const promising = type === 'promise'
-  const ready = paying ? Number(amount) > 0 : text.trim() !== '' && (!promising || due !== '')
-
-  // Works out what a pasted reply means and fills in the form. The owner still presses Save.
-  const read = async () => {
-    setHint('Reading…')
-    const { events: [found], by } = await readLines([{ date: today, sender: 'customer', text: text.trim() }], ai)
-    if (!found) return setHint('No promise, payment or reason found. Choose the type yourself.')
-    setType(found.type)
-    setAmount(found.amount ? String(found.amount) : '')
-    setDue(found.promise_date ?? '')
-    setHint(`${found.type === 'promise' && !found.promise_date ? 'A promise with no day. Add one, or save it as a reply' : KINDS[found.type]}. ${by}.`)
-  }
-
-  const submit = (e) => {
-    e.preventDefault()
-    if (!ready) return
-    setHint('')
-    const note = paying ? [`Paid ${rupees(Number(amount))}.`, text.trim()].join(' ').trim() : text.trim()
-    onAdd({ date: today, type, invoice_id: invoiceId, text: note, ...(paying && { amount: Number(amount) }), ...(promising && { promise_date: due }) })
-    setText('')
-    setAmount('')
-    setDue('')
-  }
-
-  return (
-    <form className="panel" onSubmit={submit}>
-      <h3>What did they say?</h3>
-      <div className="reply-line">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength="450" placeholder="Paste their reply, e.g. kal pakka bhej dunga" aria-label="Details" />
-        <button type="button" className="secondary" onClick={read} disabled={!text.trim() || hint === 'Reading…'}>Read it</button>
-      </div>
-      <div className="fields">
-        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
-          {['reply', 'promise', 'broken_promise', 'payment'].map((k) => (
-            <option key={k} value={k}>{KINDS[k]}</option>
-          ))}
-        </select>
-        {paying && <input className="amount" type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount ₹" aria-label="Amount paid" />}
-        {promising && <input type="date" min={today} value={due} onChange={(e) => setDue(e.target.value)} aria-label="Promised date" />}
-        <button className="primary" disabled={!ready}>Save</button>
-      </div>
-      {hint && <small role="status">{hint}</small>}
-    </form>
   )
 }
