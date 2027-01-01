@@ -52,6 +52,6 @@ aside nav .add { display: flex; align-items: center; gap: 8px; margin-top: 16px;
 .door form div { display: flex; gap: 10px; }
 .door input { flex: 1; min-width: 0; padding: 15px 22px; border: 2px solid var(--night); border-radius: 99px; background: #fff; font-size: 17px; }
 .door form .primary { padding: 0 26px; }
-.door-demo { padding: 6px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.door-demo { color: inherit; padding: 6px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .older { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 16px; }
 .side-tools small { overflow-wrap: anywhere; }

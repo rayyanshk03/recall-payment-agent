@@ -230,7 +230,7 @@ export default function Landing() {
         <a className="enter" href="#desk"><span>Open the desk</span><ArrowUpRight strokeWidth={2.2} /></a>
         <Bars /><Quarter /><Halves />
       </section>
-      <footer>Made-up customers. The demo on this page uses fixed rules; the desk uses Hindsight and Groq when its server is running.</footer>
+      <footer>Made-up customers. The demo on this page uses fixed rules; the desk uses Hindsight and Groq when its server is running. <a href="/privacy.html">Privacy</a></footer>
     </div>
   )
 }

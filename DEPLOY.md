@@ -67,6 +67,8 @@ without an account, as before.
    `/` at the end to the redirect list.
 3. In **Authentication, Sign In / Providers**, turn on **Google**. Supabase shows the callback address to paste into a
    Google Cloud OAuth client, and takes the client ID and secret that Google gives you.
+   Google lets only test users in until you publish the app. Publishing needs a home page and a privacy page: use your
+   Vercel address and the same address with `/privacy.html`. Keep that page true when you change what Recall stores.
 4. In **Vercel**, set `VITE_SUPABASE_URL` (the project URL) and `VITE_SUPABASE_KEY` (the *publishable* key), then deploy.
    Never put a *secret* or *service_role* key here: everyone can read what starts with `VITE_`.
 5. In **Railway**, set `SUPABASE_URL` to the same project URL.

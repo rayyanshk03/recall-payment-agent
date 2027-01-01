@@ -8,6 +8,7 @@ export default function SignIn() {
     <section className="door">
       {account ? <NameShop /> : <Enter />}
       <button className="door-demo" onClick={() => switchLedger('demo')}>Look around the demo shop instead</button>
+      <a className="door-demo" href="/privacy.html">What Recall keeps, and where</a>
     </section>
   )
 }
