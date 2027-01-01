@@ -592,3 +592,11 @@ aside::-webkit-scrollbar-thumb { background: var(--edge-dark); border-radius: 4p
 .twin { margin: 0; padding: 14px 18px; border-radius: 18px; background: #ffe9d6; font-weight: 600; }
 .form label.twin { flex-direction: row; align-items: flex-start; gap: 10px; }
 .form label.twin input { width: auto; margin-top: 4px; }
+
+/* People picked from the phone's contacts */
+.person { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 12px; margin: 0; padding: 14px 0 20px; border: 0; border-bottom: 1px solid var(--line); }
+.person legend { padding: 0; font: 750 22px/1.2 var(--display); }
+.person > p { margin: 0; padding: 10px 0; }
+.person > .twin { grid-column: 1 / -1; padding: 14px 18px; }
+.person > .secondary { justify-self: start; }
+.twin p { margin: 4px 0 0; font-weight: 500; }

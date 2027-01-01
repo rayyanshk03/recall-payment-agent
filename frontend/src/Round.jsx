@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Check, Play } from 'lucide-react'
 import { formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
+import { tidyPhone, whatsapp } from './people.js'
 import { owedLabel, planRound } from './round.js'
 import { adviseWithShop } from './lessons.js'
 import { fromShop, isOverdue, today } from './store.js'
@@ -148,7 +149,7 @@ function Card({ item, onApprove, onOpen }) {
         <p className="approved"><Check size={16} /> {decision.action === 'call' ? 'Call recorded' : 'Recorded as sent'}. Recall will learn from what happens next.</p>
       ) : decision.action === 'call' ? (
         <div className="lane-actions">
-          {phone && <a className="secondary" href={`tel:${phone}`}>Dial</a>}
+          {phone && <a className="secondary" href={`tel:${tidyPhone(customer.phone)}`}>Dial</a>}
           <button className="primary" onClick={() => onApprove(text)}>I called</button>
         </div>
       ) : (
@@ -164,4 +165,3 @@ function Card({ item, onApprove, onOpen }) {
 
 const owedOrPaid = (customer) => (openInvoice(customer) ? owedLabel(customer) : rupees(0))
 // WhatsApp needs the country code; ten digits alone means an Indian mobile.
-const whatsapp = (phone) => (phone.length === 10 ? '91' + phone : phone)

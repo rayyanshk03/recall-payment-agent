@@ -1,55 +1,15 @@
 import { useState } from 'react'
+import Contacts from './Contacts.jsx'
 import Import from './Import.jsx'
+import { canPickContacts, readRows } from './people.js'
 import { findSame } from './ledger.js'
-import { openInvoice, balance, rupees } from './advice.js'
+import { openInvoice, balance, formatDate, rupees } from './advice.js'
 
 const SAMPLE = `name,business,amount,due_date
-Priya,Priya Textiles,25000,2026-12-10
-Arun,Arun Hardware,8000,2026-12-20`
+Priya,Priya Textiles,25000,10/12/2026
+Arun,Arun Hardware,8000,20/12/2026`
 
-// Minimal, dependency-free CSV parse. Handles quoted fields with commas and "".
-function parseCsv(text) {
-  const rows = []
-  let row = [], cell = '', inQuotes = false
-  const push = () => { row.push(cell); cell = '' }
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]
-    if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++ }
-      else if (ch === '"') inQuotes = false
-      else cell += ch
-    } else {
-      if (ch === '"') inQuotes = true
-      else if (ch === ',') push()
-      else if (ch === '\n') { push(); rows.push(row); row = [] }
-      else if (ch !== '\r') cell += ch
-    }
-  }
-  if (cell || row.length) { push(); rows.push(row) }
-  return rows.filter((r) => r.some((c) => c.trim()))
-}
-
-function readRows(text) {
-  const rows = parseCsv(text)
-  if (rows.length < 2) return []
-  const header = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'))
-  const idx = (names) => names.map((n) => header.indexOf(n)).find((i) => i >= 0) ?? -1
-  const nameI = idx(['name', 'customer', 'customer_name'])
-  const busI = idx(['business', 'business_name', 'shop'])
-  const amtI = idx(['amount', 'amount_due', 'balance', 'outstanding'])
-  const phoneI = idx(['phone', 'mobile', 'whatsapp'])
-  const dueI = idx(['due_date', 'due', 'date'])
-  if (nameI < 0 || amtI < 0 || dueI < 0) return []
-  return rows.slice(1).map((r) => ({
-    name: (r[nameI] || '').trim(),
-    business: (busI >= 0 ? r[busI] : '').trim() || (r[nameI] || '').trim(),
-    phone: (phoneI >= 0 ? r[phoneI] || '' : '').trim(),
-    amount: Number(String(r[amtI] || '').replace(/[,₹\s]/g, '')),
-    dueDate: (r[dueI] || '').trim(),
-  })).filter((r) => r.name && r.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.dueDate))
-}
-
-const WAYS = { chat: 'WhatsApp chat', form: 'Type it in', csv: 'CSV file' }
+const WAYS = { chat: 'WhatsApp chat', form: 'Type it in', ...(canPickContacts() && { contacts: 'Phone contacts' }), csv: 'CSV file' }
 
 export default function AddCustomer({ customers, backend, onImport, onAdd, onOpen, onCancel }) {
   const [way, setWay] = useState('chat')
@@ -57,7 +17,7 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
   const [notice, setNotice] = useState('')
   const [twin, setTwin] = useState(null) // a customer already in the shop who looks the same
   const [keepTwins, setKeepTwins] = useState(false)
-  const rows = csv ? readRows(csv) : []
+  const { rows, problems, missing } = readRows(csv)
   const twins = rows.filter((r, i) => findSame(customers, r) || findSame(rows.slice(0, i), r))
   const preview = keepTwins ? rows : rows.filter((r) => !twins.includes(r))
 
@@ -92,6 +52,7 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
         </div>
       </header>
       {way === 'chat' && <Import customers={customers} backend={backend} onSave={onImport} />}
+      {way === 'contacts' && <Contacts customers={customers} onAdd={onAdd} onDone={onOpen} />}
       {way === 'form' && <form className="panel form full" onSubmit={submit} onChange={() => setTwin(null)}>
         <h3>New customer</h3>
         <label>Customer name<input name="name" required pattern=".*\S.*" /></label>
@@ -113,11 +74,16 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
 
       {way === 'csv' && <section className="panel form full">
         <h3>Import a CSV</h3>
-        <p className="muted">Columns: <code>name, business, amount, due_date</code> (YYYY-MM-DD), and <code>phone</code> if you have it. One customer per row.</p>
+        <p className="muted">Columns: <code>name, business, amount, due_date</code> and <code>phone</code> if you have it. One customer per row, dates like 20/12/2026.</p>
         <label>Pick a file<input type="file" accept=".csv,text/csv" onChange={onFile} /></label>
         <label>Or paste the CSV<textarea rows="5" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={SAMPLE} /></label>
-        {csv && rows.length === 0 && (
-          <p className="muted">No valid rows found. Check the headers and the date format (YYYY-MM-DD).</p>
+        {csv.trim() && missing.length > 0 && <p role="alert">The first row must name the columns. Missing: {missing.join(', ')}.</p>}
+        {problems.length > 0 && (
+          <div className="twin" role="alert">
+            {problems.length} {problems.length === 1 ? 'row' : 'rows'} cannot be added:
+            {problems.slice(0, 5).map((p) => <p key={p.line}>Row {p.line}{p.name && ` (${p.name})`}: {p.wrong}</p>)}
+            {problems.length > 5 && <p>and {problems.length - 5} more</p>}
+          </div>
         )}
         {twins.length > 0 && (
           <label className="twin"><input type="checkbox" checked={keepTwins} onChange={(e) => setKeepTwins(e.target.checked)} />
@@ -129,7 +95,7 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
             <p className="muted">Ready to add {preview.length} customer{preview.length === 1 ? '' : 's'}:</p>
             <ul className="csv-preview">
               {preview.slice(0, 5).map((r, i) => (
-                <li key={i}>{r.name} ({r.business}) — ₹{r.amount.toLocaleString('en-IN')} due {r.dueDate}</li>
+                <li key={i}>{r.name} ({r.business}) — ₹{r.amount.toLocaleString('en-IN')} due {formatDate(r.dueDate)}</li>
               ))}
               {preview.length > 5 && <li className="muted">and {preview.length - 5} more…</li>}
             </ul>

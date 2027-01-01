@@ -6,6 +6,7 @@ import { fromShop, today } from './store.js'
 import { adviseWithShop } from './lessons.js'
 import { readLines } from './Import.jsx'
 import { post } from './api.js'
+import { whatsapp } from './people.js'
 import { behaviourScore } from './score.js'
 import { whatIf, worksFor } from './analytics.js'
 import { stages } from './evolution.js'
@@ -108,7 +109,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
           <>
             {memory && <PlanNote decision={decide(customer, today)} />}
             {invoice && !advice && <section className="panel muted">Recall is thinking…</section>}
-            {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} />}
+            {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} phone={customer.phone} />}
             {invoice && <ReplyForm invoiceId={invoice.id} onAdd={onAdd} ai={backend.ai} />}
             {backend.memory && <Ask key={customer.id} customer={customer} />}
           </>
@@ -242,7 +243,7 @@ function useAdvice(customer, customers, memory, backend, synced) {
   return result.key === key ? result : { advice: null }
 }
 
-function Advice({ advice, source, memory, invoiceId, onSent, onEdit }) {
+function Advice({ advice, source, memory, invoiceId, phone, onSent, onEdit }) {
   const [tone, setTone] = useState('Friendly')
   const [text, setText] = useState(advice.message)
   const [note, setNote] = useState('')
@@ -308,7 +309,7 @@ function Advice({ advice, source, memory, invoiceId, onSent, onEdit }) {
       )}
       <div className="actions">
         <button className="primary" onClick={copy}>Copy</button>
-        <a className="secondary" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+        <a className="secondary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
           Open in WhatsApp
         </a>
         <a className="secondary" href={mailto}>Open in email</a>
