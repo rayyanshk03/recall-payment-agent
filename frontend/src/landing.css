@@ -13,7 +13,7 @@
 .name b { height: 48px; display: grid; place-items: center; padding: 0 20px; border-radius: 6px 24px 24px 6px; background: var(--night); color: #fff; font: 800 20px var(--display); letter-spacing: -0.02em; }
 .site header nav { flex: none; display: flex; overflow: visible; }
 .site header nav > * { height: 48px; display: grid; place-items: center; padding: 0 20px; font-size: 15px; font-weight: 600; text-decoration: none; background: var(--night); color: #fff; border-radius: 24px 6px 6px 24px; transition: border-radius 0.4s var(--ease-out), background 0.2s, color 0.2s; }
-.site header nav > :nth-child(2) { border-radius: 6px; }
+.site header nav > button:nth-child(n + 2) { border-radius: 6px; }
 .site header nav > a { background: var(--pink); color: var(--night); border-radius: 6px 24px 24px 6px; }
 .site header nav > :hover { border-radius: 24px; background: var(--lime); color: var(--night); }
 
@@ -31,6 +31,7 @@
 .pitch { grid-area: 1 / 9 / 3 / 13; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: clamp(18px, 2vw, 32px); background: var(--card); border-radius: 24px; }
 .site .pitch p { font-size: clamp(17px, 1.65vw, 27px); line-height: 1.22; font-weight: 600; letter-spacing: -0.015em; }
 .pitch small { font-size: 14px; }
+.peek { align-self: flex-start; color: inherit; font-size: 17px; font-weight: 650; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .wall .a { grid-area: 1 / 6 / 3 / 8; border-radius: 24px; }
 .wall .b { grid-area: 1 / 8 / 2 / 9; border-radius: 12px; }
 .wall .c { grid-area: 2 / 8 / 3 / 9; border-radius: 12px; }

@@ -31,10 +31,10 @@ const KEY = ledger === 'demo' ? 'recall-customers-v4' : OLD_KEY
 const START = ledger === 'mine' ? [] : data.customers
 
 // Everything reads the ledger once at start-up, so switching reloads the page.
-export function switchLedger(next) {
+export function switchLedger(next, page = '#desk') {
+  window.location.hash = page
   if (next === ledger) return
   write('recall-ledger', next)
-  window.location.hash = '#desk'
   window.location.reload()
 }
 

@@ -3,7 +3,7 @@ import { ArrowUpRight, RotateCcw } from 'lucide-react'
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from 'motion/react'
 import data from '../../backend/data/sample_data.json'
 import { advise, formatDate, rupees } from './advice.js'
-import { missedCount, owed } from './store.js'
+import { missedCount, owed, switchLedger } from './store.js'
 import { Bars, Calendar, Coin, Eyes, Halves, Loop, Quarter, Ring } from './Shapes.jsx'
 import './landing.css'
 
@@ -19,6 +19,9 @@ const STEPS = [
   ['Recall', 'Before you ask again, that customer’s history is brought back and given to the AI model.'],
   ['Reflect', 'Ask a question such as “What works with him?” and get an answer from his own record.'],
 ]
+
+// Links from here say which shop they open, whichever one was open last.
+const to = (ledger, page = '#desk') => ({ href: page, onClick: (e) => { e.preventDefault(); switchLedger(ledger, page) } })
 
 // One block of the headline: letters rise out of the block, then a wave of weight runs through them.
 function Word({ text, className, delay }) {
@@ -154,7 +157,7 @@ function TryIt() {
             </button>
           ))}
         </div>
-        <a className="deeper" href="#desk/fool">You owe the shop ₹50,000. Try to fool it <ArrowUpRight size={20} /></a>
+        <a className="deeper" {...to('demo', '#desk/fool')}>You owe the shop ₹50,000. Try to fool it <ArrowUpRight size={20} /></a>
       </div>
       <div className="stage">
         <motion.div className="say" animate={memory ? { rotate: 0, x: 0 } : { rotate: -4, x: -14 }} transition={SPRING} aria-live="polite">
@@ -193,7 +196,8 @@ export default function Landing() {
         <nav>
           <button onClick={() => go('try')}>Try it</button>
           <button onClick={() => go('how')}>How it works</button>
-          <a href="#desk">Open the desk</a>
+          <button onClick={to('demo').onClick}>See the demo</button>
+          <a {...to('mine')}>Open my shop</a>
         </nav>
       </header>
 
@@ -206,8 +210,9 @@ export default function Landing() {
         <div className="pitch">
           <p>“Friday pakka” is easy to say. Recall remembers which Friday, and what happened next.</p>
           <small>For shops that sell on credit</small>
+          <a className="peek" {...to('demo')}>See the demo first</a>
         </div>
-        <a className="enter" href="#desk"><span>Open the desk</span><ArrowUpRight strokeWidth={2.2} /></a>
+        <a className="enter" {...to('mine')}><span>Open my shop</span><ArrowUpRight strokeWidth={2.2} /></a>
         <Calendar className="a" /><Quarter className="b" /><Eyes className="c" /><Loop className="d" />
         <Ring className="e" /><Coin className="f" /><Halves className="g" />
       </section>
@@ -227,10 +232,10 @@ export default function Landing() {
 
       <section className="finale">
         <h2>Know before you ask.</h2>
-        <a className="enter" href="#desk"><span>Open the desk</span><ArrowUpRight strokeWidth={2.2} /></a>
+        <a className="enter" {...to('demo')}><span>See the demo</span><ArrowUpRight strokeWidth={2.2} /></a>
         <Bars /><Quarter /><Halves />
       </section>
-      <footer>Made-up customers. The demo on this page uses fixed rules; the desk uses Hindsight and Groq when its server is running. <a href="/privacy.html">Privacy</a></footer>
+      <footer>Made-up customers. The demo on this page uses fixed rules; the demo shop uses Hindsight and Groq when its server is running. <a href="/privacy.html">Privacy</a></footer>
     </div>
   )
 }

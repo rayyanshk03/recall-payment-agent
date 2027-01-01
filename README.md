@@ -130,7 +130,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints and choose **Open the desk**. Click the shop name at the bottom left, then press
+Open the address it prints and choose **See the demo**. Click the shop name at the bottom left, then press
 **Sync memory** once. The demo shop takes about two minutes.
 
 **Tests**, with no keys needed
