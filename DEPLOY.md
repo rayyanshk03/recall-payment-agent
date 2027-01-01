@@ -72,8 +72,13 @@ without an account, as before.
 4. In **Vercel**, set `VITE_SUPABASE_URL` (the project URL) and `VITE_SUPABASE_KEY` (the *publishable* key), then deploy.
    Never put a *secret* or *service_role* key here: everyone can read what starts with `VITE_`.
 5. In **Railway**, set `SUPABASE_URL` to the same project URL.
+6. In the Supabase **SQL Editor**, run [`database/customers.sql`](database/customers.sql) once, before you deploy the site.
+   It makes the table for customers and bills, where each account can reach only its own rows.
 
 Set Railway first. Supabase's own email sender is for testing, so connect an email service before real shops use links.
+
+Supabase's free plan pauses a project nobody uses and keeps no backups you can restore. Move to a paid plan, or export
+often, before shops depend on it.
 
 Each account gets its own Hindsight bank, named `<HINDSIGHT_BANK>-<user id>`. The server takes the id from the signed
 token, never from the request. Projects must use asymmetric signing keys, the default for new ones.

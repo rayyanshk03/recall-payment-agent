@@ -13,6 +13,18 @@ export default function SignIn() {
   )
 }
 
+// This device has no copy and the database did not answer. An empty shop here would be a lie.
+export function Unreachable() {
+  return (
+    <section className="door">
+      <h2>Your shop could not be opened</h2>
+      <p role="alert">Your customers are safe online, but this device could not reach them. Check your internet and try again.</p>
+      <button className="go" onClick={() => window.location.reload()}>Try again</button>
+      <button className="door-demo" onClick={() => switchLedger('demo')}>Look around the demo shop instead</button>
+    </section>
+  )
+}
+
 function Enter() {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)

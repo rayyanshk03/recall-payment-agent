@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ledger, locked, newCustomer, shopId, useCustomers, useEdits, today, writerId } from './store.js'
+import { ledger, locked, newCustomer, unreachable, shopId, useCustomers, useEdits, today, writerId } from './store.js'
 import { forMemory, lessons } from './lessons.js'
 import { post, useBackend } from './api.js'
 import Sidebar from './Sidebar.jsx'
@@ -13,10 +13,11 @@ import Analytics from './Analytics.jsx'
 import MemoryTest from './MemoryTest.jsx'
 import Game from './Game.jsx'
 import VoiceAgent from './VoiceAgent.jsx'
-import SignIn from './SignIn.jsx'
+import SignIn, { Unreachable } from './SignIn.jsx'
+import { account } from './auth.js'
 
 export default function App() {
-  const { customers, addEvent, saveCustomer, reset, older, claimOlder } = useCustomers()
+  const { customers, addEvent, saveCustomer, reset, older, claimOlder, saving } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
   const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
@@ -92,7 +93,7 @@ export default function App() {
   }
 
   const startOver = () => {
-    if (!window.confirm(ledger === 'demo' ? 'Reset the demo ledger?' : 'Remove every customer from your ledger? This cannot be undone.')) return
+    if (!window.confirm(ledger === 'demo' ? 'Reset the demo ledger?' : `Remove every customer from your shop${account ? ', on every device' : ''}? This cannot be undone.`)) return
     reset()
     forget()
     setRound(null)
@@ -102,10 +103,11 @@ export default function App() {
   const customer = customers.find((c) => c.id === view)
 
   if (locked) return <SignIn />
+  if (unreachable) return <Unreachable />
 
   return (
     <div className="app">
-      <Sidebar view={view} setView={setView} customers={customers} backend={backend} notice={notice} onSync={sync} onReset={startOver} />
+      <Sidebar view={view} setView={setView} customers={customers} backend={backend} notice={notice} saving={saving} onSync={sync} onReset={startOver} />
 
       <main className="content" key={view}>
         <div className="sweep" aria-hidden="true"><i /><i /><i /></div>

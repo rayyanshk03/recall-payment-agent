@@ -1,7 +1,7 @@
 // One dark shape, big words. The lime highlight is the only loud thing, and it breaks out of the edge.
 import { motion } from 'motion/react'
 import { ChevronUp, Download, LogOut, Plus, RefreshCw, RotateCcw } from 'lucide-react'
-import { exportCsv, ledger, shop, switchLedger } from './store.js'
+import { closeShop, exportCsv, ledger, shop, switchLedger } from './store.js'
 import { account, signOut } from './auth.js'
 import { Eyes } from './Shapes.jsx'
 
@@ -14,9 +14,14 @@ const NAV = [
   ['fool', 'Fool Recall'],
 ]
 
-export default function Sidebar({ view, setView, customers, backend, notice, onSync, onReset }) {
+export default function Sidebar({ view, setView, customers, backend, notice, saving, onSync, onReset }) {
   // The memory test opens from Watch it learn; a customer page belongs to Customers.
   const active = view === 'memorytest' ? 'learn' : NAV.some(([id]) => id === view) ? view : view === 'add' ? null : 'list'
+  const { left, failed } = saving
+  const online = left ? (failed ? `${left} ${left === 1 ? 'change' : 'changes'} waiting to be saved online` : 'Saving…') : failed ? 'Not connected. Showing your last copy' : ''
+  const leave = async () => {
+    if (await closeShop()) signOut().finally(() => switchLedger('demo'))
+  }
   return (
     <aside>
       <a className="brand" href="#" title="Back to the home page"><h1>Recall</h1><Eyes /></a>
@@ -35,7 +40,7 @@ export default function Sidebar({ view, setView, customers, backend, notice, onS
         <summary>
           <span>
             <strong>{shop.name}</strong>
-            <small role="status"><i className={backend.memory ? 'live' : ''} /> {notice || (backend.memory ? 'Hindsight connected' : 'Hindsight offline')}</small>
+            <small role="status"><i className={backend.memory && !online ? 'live' : ''} /> {online || notice || (backend.memory ? 'Hindsight connected' : 'Hindsight offline')}</small>
           </span>
           <ChevronUp size={18} />
         </summary>
@@ -44,8 +49,8 @@ export default function Sidebar({ view, setView, customers, backend, notice, onS
           {backend.memory && <button onClick={onSync}><RefreshCw size={15} /> Sync memory</button>}
           <button onClick={() => exportCsv(customers)}><Download size={15} /> Export</button>
           <button onClick={onReset}><RotateCcw size={15} /> {ledger === 'demo' ? 'Reset' : 'Clear'}</button>
-          {account && <button onClick={() => signOut().finally(() => switchLedger('demo'))}><LogOut size={15} /> Sign out</button>}
-          {account && <small>{account.email}</small>}
+          {account && <button onClick={leave}><LogOut size={15} /> Sign out</button>}
+          {account && <small>{account.email}<br />{online || 'Saved online'}</small>}
         </div>
       </details>
     </aside>

@@ -63,6 +63,42 @@ export async function signOut() {
   await (await supabase()).auth.signOut({ scope: 'local' })
 }
 
+// The shop's customers, kept in Supabase. The database only ever shows an account its own rows.
+const PAGE = 500
+const answer = async (query) => {
+  // No retries here: the ledger keeps the change and tries again itself.
+  const { data, error } = await query.retry(false).abortSignal(AbortSignal.timeout(12000))
+  if (error) throw error
+  return data
+}
+const table = async () => {
+  await token() // stops here when the sign-in has ended, before the database answers with an empty shop
+  return (await supabase()).from('customers')
+}
+export const remote = {
+  all: async () => {
+    const list = []
+    for (let from = 0; ; from += PAGE) {
+      const rows = await answer((await table()).select('doc').order('created_at').order('id').range(from, from + PAGE - 1))
+      list.push(...rows.map((r) => r.doc))
+      if (rows.length < PAGE) return list
+    }
+  },
+  get: async (id) => (await answer((await table()).select('doc, version').eq('id', id)))[0] ?? null,
+  add: async (customer) => {
+    try {
+      await answer((await table()).insert({ id: customer.id, doc: customer }))
+    } catch (error) {
+      if (error.code !== '23505') throw error // already there: an earlier try got through
+    }
+  },
+  // Writes only if nobody changed the row since it was read.
+  swap: async (id, version, doc) => (await answer((await table()).update({ doc, version: version + 1 }).eq('id', id).eq('version', version).select('id'))).length === 1,
+  remove: async (ids) => {
+    for (let i = 0; i < ids.length; i += 50) await answer((await table()).delete().in('id', ids.slice(i, i + 50)))
+  },
+}
+
 // A fresh token for the server. Null on the demo.
 export async function token() {
   if (!account) return null

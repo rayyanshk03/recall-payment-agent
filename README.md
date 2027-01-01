@@ -80,7 +80,7 @@ one customer's history, step by step, and asks for advice along the way.
 
 ```mermaid
 flowchart LR
-  A[WhatsApp chat, voice or typing] --> B[Ledger in the browser]
+  A[WhatsApp chat, voice or typing] --> B[Ledger, saved online for each shop]
   B -->|retain| H[(Hindsight)]
   B --> D{Plain rules: message, call, visit or wait?}
   D --> G[Groq writes a draft]
@@ -147,7 +147,7 @@ cd frontend && npm test
 
 - **The demo shop is invented**, with its customers and amounts. The AI and the memory are real.
 - **Sign-in needs setting up** ([how](DEPLOY.md)). With it, each shop has its own memory that no other account can reach.
-- **Bills are still kept in one browser.** Clearing it loses them, so export first. An online database is next.
+- **Bills are saved online once you sign in**, with a copy on the device. Changes made without internet wait there and go up later. Without sign-in they stay in one browser.
 - **The game says which replies you are getting.** If the server is not connected, it uses lines written in advance.
 - **The slider in Watch it learn uses fixed rules.** *Run live* uses Hindsight.
 - **The Pakka Meter needs history.** With one or two promises it is a hint, not a verdict.

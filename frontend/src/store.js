@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import data from '../../backend/data/sample_data.json'
 import { balance, openInvoice } from './advice.js'
-import { account, canSignIn } from './auth.js'
+import { account, canSignIn, remote } from './auth.js'
+import { addOp, apply, clearOp, createLedger, eventsOp } from './ledger.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
 const read = (key) => {
@@ -24,9 +25,9 @@ export const ledger = read('recall-ledger') === 'mine' ? 'mine' : 'demo'
 export const locked = ledger === 'mine' && canSignIn && !account?.shopName
 export const shop = ledger === 'mine' ? { name: account?.shopName || 'My shop' } : data.shop
 export const today = ledger === 'mine' ? new Date().toLocaleDateString('en-CA') : data.today
-// Each account has its own ledger in this browser.
+// Without an account the ledger stays in this browser.
 const OLD_KEY = 'recall-customers-mine' // from before there were accounts
-const KEY = ledger === 'demo' ? 'recall-customers-v4' : account ? `${OLD_KEY}-${account.id}` : OLD_KEY
+const KEY = ledger === 'demo' ? 'recall-customers-v4' : OLD_KEY
 const START = ledger === 'mine' ? [] : data.customers
 
 // Everything reads the ledger once at start-up, so switching reloads the page.
@@ -37,18 +38,77 @@ export function switchLedger(next) {
   window.location.reload()
 }
 
+const parse = (text) => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+// With an account it lives in the database. This browser keeps a copy, and the changes still waiting to go up.
+const BOX = `recall-shop-${account?.id}`
+let unsaved = null // used only when this browser refuses to store anything
+const box = {
+  read: () => unsaved ?? parse(read(BOX)) ?? { list: [], ops: [] },
+  write: (next) => {
+    const text = JSON.stringify(next)
+    write(BOX, text)
+    unsaved = read(BOX) === text ? null : next
+  },
+}
+const alone = (run) => (navigator.locks ? navigator.locks.request(BOX, run) : run())
+const online = account && ledger === 'mine' ? createLedger({ box, remote, alone }) : null
+// True when this browser has no copy and the database could not be reached. Never shown as an empty shop.
+export let unreachable = false
+
+if (online && !locked) {
+  const known = read(BOX) !== null
+  // Customers from before the database, saved in this browser under this account.
+  const early = `${OLD_KEY}-${account.id}`
+  const list = known ? [] : (parse(read(early)) ?? [])
+  if (list.length) box.write({ list: [], ops: list.map(addOp) })
+  if (box.read().list.length || list.length) online.sync()
+  else {
+    const root = document.getElementById('root')
+    if (root) root.innerHTML = '<section class="door" role="status"><h2>Opening your shop…</h2></section>'
+    if (!(await online.sync()) && !known) unreachable = true
+  }
+  if (read(BOX) !== null) localStorage.removeItem(early)
+
+  const again = () => document.visibilityState === 'visible' && online.sync()
+  window.addEventListener('online', again)
+  document.addEventListener('visibilitychange', again)
+  window.addEventListener('storage', (e) => e.key === BOX && online.tell())
+  setInterval(() => online.waiting() && again(), 20000)
+}
+
+// Signing out leaves no customers behind in this browser, unless something has not been saved online yet.
+// How many changes are not online yet, and whether the last try failed.
+const progress = () => (online ? { left: online.waiting(), failed: online.failed() } : { left: 0, failed: false })
+
+export async function closeShop() {
+  if (!online || locked) return true
+  const saved = await online.sync()
+  const left = online.waiting()
+  if (left && !window.confirm(`${left} ${left === 1 ? 'change is' : 'changes are'} not saved online yet. They stay in this browser until you sign in again here. Sign out now?`)) return false
+  if (saved && !left) localStorage.removeItem(BOX)
+  return true
+}
+
 const shortId = () => crypto.randomUUID().slice(0, 8)
 
 // What Recall learns about the shop and about the person writing is kept apart by these ids.
 // The demo shop is the same for everyone; a writer never is.
+// An account brings its own ids, so a second phone uses what the first one taught.
 const keptId = (key, prefix) => {
-  const id = read(key) ?? prefix + crypto.randomUUID().slice(0, 18)
+  const id = read(key) ?? prefix + (account?.id ?? crypto.randomUUID().slice(0, 18))
   write(key, id)
   return id
 }
-const WRITER = `recall-writer-${ledger}`
+const WRITER = `recall-writer-${ledger}${account ? `-${account.id}` : ''}`
 const EDITS = `recall-edits-${ledger}${account ? `-${account.id}` : ''}`
-export const shopId = ledger === 'demo' ? 'demo-mauli-laxmi-road' : keptId('recall-shop', 'shop-')
+export const shopId = ledger === 'demo' ? 'demo-mauli-laxmi-road' : account ? `shop-${account.id}` : keptId('recall-shop', 'shop-')
 let writer = keptId(WRITER, 'writer-')
 export const writerId = () => writer
 // Sent with every request for advice, so drafts use what this shop and this writer have taught it.
@@ -78,54 +138,40 @@ export function newCustomer({ name, business, phone, amount, dueDate }) {
   return { id: 'c' + shortId(), name, business, ...(phone && { phone }), invoices: [invoice], events: [] }
 }
 
-// Changes are kept in this browser; only the history goes to Hindsight.
+// One way to change the ledger, wherever it is kept.
 export function useCustomers() {
-  const [customers, setCustomers] = useState(() => {
-    try {
-      return JSON.parse(read(KEY)) ?? START
-    } catch {
-      return START
-    }
-  })
-  useEffect(() => write(KEY, JSON.stringify(customers)), [customers])
+  const [customers, setCustomers] = useState(() => (online ? online.customers() : (parse(read(KEY)) ?? START)))
+  const [saving, setSaving] = useState(progress)
+  useEffect(() => {
+    if (!online) return write(KEY, JSON.stringify(customers))
+  }, [customers])
+  useEffect(() => online?.subscribe(() => {
+    const next = online.customers()
+    setCustomers((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+    setSaving(progress())
+  }), [])
 
-  // A payment also reduces what is still owed on that bill.
-  const addEvent = (id, event) =>
-    setCustomers((list) =>
-      list.map((c) =>
-        c.id !== id
-          ? c
-          : {
-              ...c,
-              events: [...c.events, event],
-              invoices: c.invoices.map((i) =>
-                i.id === event.invoice_id ? { ...i, paid: Math.min(i.amount, i.paid + (event.amount || 0)) } : i,
-              ),
-            },
-      ),
-    )
+  const change = (...ops) => (online ? online.change(...ops) : setCustomers((list) => ops.reduce(apply, list)))
 
-  // Adds a customer, or replaces the one with the same id.
-  const saveCustomer = (customer) =>
-    setCustomers((list) => (list.some((c) => c.id === customer.id) ? list.map((c) => (c.id === customer.id ? customer : c)) : [...list, customer]))
+  const addEvent = (id, event) => change(eventsOp(id, [event]))
 
-  const reset = () => setCustomers(START)
+  // Adds a customer. For one already in the ledger, only what is new is added.
+  const saveCustomer = (customer) => {
+    const old = customers.find((c) => c.id === customer.id)
+    change(old ? eventsOp(old.id, customer.events.filter((e) => !old.events.includes(e))) : addOp(customer))
+  }
+
+  const reset = () => (ledger === 'demo' ? setCustomers(START) : change(clearOp(customers.map((c) => c.id))))
 
   // Customers typed in before accounts existed. They move only when the owner says they are theirs.
-  const [older, setOlder] = useState(() => {
-    try {
-      return account ? (JSON.parse(read(OLD_KEY)) ?? []) : []
-    } catch {
-      return []
-    }
-  })
+  const [older, setOlder] = useState(() => (account ? (parse(read(OLD_KEY)) ?? []) : []))
   const claimOlder = () => {
-    setCustomers((list) => [...list, ...older.filter((o) => !list.some((c) => c.id === o.id))])
+    change(...older.map(addOp))
     write(OLD_KEY, '[]')
     setOlder([])
   }
 
-  return { customers, addEvent, saveCustomer, reset, older, claimOlder }
+  return { customers, addEvent, saveCustomer, reset, older, claimOlder, saving }
 }
 
 export const owed = (c) => c.invoices.reduce((sum, i) => sum + balance(i), 0)
