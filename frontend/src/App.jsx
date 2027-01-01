@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ledger, newCustomer, shopId, useCustomers, useEdits, today, writerId } from './store.js'
+import { ledger, locked, newCustomer, shopId, useCustomers, useEdits, today, writerId } from './store.js'
 import { forMemory, lessons } from './lessons.js'
 import { post, useBackend } from './api.js'
 import Sidebar from './Sidebar.jsx'
@@ -13,9 +13,10 @@ import Analytics from './Analytics.jsx'
 import MemoryTest from './MemoryTest.jsx'
 import Game from './Game.jsx'
 import VoiceAgent from './VoiceAgent.jsx'
+import SignIn from './SignIn.jsx'
 
 export default function App() {
-  const { customers, addEvent, saveCustomer, reset } = useCustomers()
+  const { customers, addEvent, saveCustomer, reset, older, claimOlder } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
   const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
@@ -100,12 +101,20 @@ export default function App() {
 
   const customer = customers.find((c) => c.id === view)
 
+  if (locked) return <SignIn />
+
   return (
     <div className="app">
       <Sidebar view={view} setView={setView} customers={customers} backend={backend} notice={notice} onSync={sync} onReset={startOver} />
 
       <main className="content" key={view}>
         <div className="sweep" aria-hidden="true"><i /><i /><i /></div>
+        {older.length > 0 && (
+          <p className="older" role="status">
+            This browser has {older.length} {older.length === 1 ? 'customer' : 'customers'} from before you had an account.
+            <button className="secondary" onClick={claimOlder}>They are mine, move them here</button>
+          </p>
+        )}
         <VoiceAgent customers={customers} onRecord={record} onNavigate={setView} />
         {view === 'list' ? (
           <Customers customers={customers} onOpen={setView} />

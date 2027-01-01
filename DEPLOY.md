@@ -56,3 +56,22 @@ Push to `main` → both Railway and Vercel redeploy automatically.
 - CORS error in the browser console: `ALLOWED_ORIGINS` on Railway doesn't match the Vercel URL. They must match exactly, with the `https://` prefix and no trailing slash.
 - Railway build fails: check logs. If it's missing `python-multipart` or similar, add it to `backend/requirements.txt` and push.
 - Vercel build fails: check it's using `frontend` as the root directory.
+
+## Sign-in for real shops
+
+The demo and the game stay open to everyone. **My shop** asks people to sign in once these are set. Until then it works
+without an account, as before.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **Authentication, URL Configuration**, set the Site URL to your Vercel address, and add the same address with a
+   `/` at the end to the redirect list.
+3. In **Authentication, Sign In / Providers**, turn on **Google**. Supabase shows the callback address to paste into a
+   Google Cloud OAuth client, and takes the client ID and secret that Google gives you.
+4. In **Vercel**, set `VITE_SUPABASE_URL` (the project URL) and `VITE_SUPABASE_KEY` (the *publishable* key), then deploy.
+   Never put a *secret* or *service_role* key here: everyone can read what starts with `VITE_`.
+5. In **Railway**, set `SUPABASE_URL` to the same project URL.
+
+Set Railway first. Supabase's own email sender is for testing, so connect an email service before real shops use links.
+
+Each account gets its own Hindsight bank, named `<HINDSIGHT_BANK>-<user id>`. The server takes the id from the signed
+token, never from the request. Projects must use asymmetric signing keys, the default for new ones.

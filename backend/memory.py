@@ -114,6 +114,10 @@ class Memory:
         self.client = client
         self.bank_id = bank_id
 
+    def private(self, owner):
+        """The same memory, in a bank only this account can reach."""
+        return Memory(self.client, f"{self.bank_id}-{owner}")
+
     async def retain(self, customer, event):
         # The id comes from the event itself, so syncing again updates instead of duplicating.
         identity = f"{customer.id}|{event.date}|{event.type}|{event.invoice_id}|{event.text}"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import data from '../../backend/data/sample_data.json'
 import { balance, openInvoice } from './advice.js'
+import { account, canSignIn } from './auth.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
 const read = (key) => {
@@ -19,9 +20,13 @@ const write = (key, value) => {
 }
 
 export const ledger = read('recall-ledger') === 'mine' ? 'mine' : 'demo'
-export const shop = ledger === 'mine' ? { name: 'My shop' } : data.shop
+// The owner's own shop opens only after sign-in, and only once it has a name.
+export const locked = ledger === 'mine' && canSignIn && !account?.shopName
+export const shop = ledger === 'mine' ? { name: account?.shopName || 'My shop' } : data.shop
 export const today = ledger === 'mine' ? new Date().toLocaleDateString('en-CA') : data.today
-const KEY = ledger === 'mine' ? 'recall-customers-mine' : 'recall-customers-v4'
+// Each account has its own ledger in this browser.
+const OLD_KEY = 'recall-customers-mine' // from before there were accounts
+const KEY = ledger === 'demo' ? 'recall-customers-v4' : account ? `${OLD_KEY}-${account.id}` : OLD_KEY
 const START = ledger === 'mine' ? [] : data.customers
 
 // Everything reads the ledger once at start-up, so switching reloads the page.
@@ -42,12 +47,12 @@ const keptId = (key, prefix) => {
   return id
 }
 const WRITER = `recall-writer-${ledger}`
-const EDITS = `recall-edits-${ledger}`
+const EDITS = `recall-edits-${ledger}${account ? `-${account.id}` : ''}`
 export const shopId = ledger === 'demo' ? 'demo-mauli-laxmi-road' : keptId('recall-shop', 'shop-')
 let writer = keptId(WRITER, 'writer-')
 export const writerId = () => writer
 // Sent with every request for advice, so drafts use what this shop and this writer have taught it.
-export const fromShop = () => ({ shop: shopId, writer, shop_name: ledger === 'demo' ? shop.name : '' })
+export const fromShop = () => ({ shop: shopId, writer, shop_name: ledger === 'demo' || account ? shop.name : '' })
 
 // Messages the owner changed before sending. Hindsight learns from them; this copy is for the screen.
 export function useEdits() {
@@ -106,7 +111,21 @@ export function useCustomers() {
 
   const reset = () => setCustomers(START)
 
-  return { customers, addEvent, saveCustomer, reset }
+  // Customers typed in before accounts existed. They move only when the owner says they are theirs.
+  const [older, setOlder] = useState(() => {
+    try {
+      return account ? (JSON.parse(read(OLD_KEY)) ?? []) : []
+    } catch {
+      return []
+    }
+  })
+  const claimOlder = () => {
+    setCustomers((list) => [...list, ...older.filter((o) => !list.some((c) => c.id === o.id))])
+    write(OLD_KEY, '[]')
+    setOlder([])
+  }
+
+  return { customers, addEvent, saveCustomer, reset, older, claimOlder }
 }
 
 export const owed = (c) => c.invoices.reduce((sum, i) => sum + balance(i), 0)

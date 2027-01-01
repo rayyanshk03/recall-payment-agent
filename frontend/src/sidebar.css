@@ -41,3 +41,17 @@ aside nav .add { display: flex; align-items: center; gap: 8px; margin-top: 16px;
   aside nav i { inset: 2px -12px; border-radius: 99px; }
   aside nav .add { margin: 0; }
 }
+
+/* The door to the owner's own shop */
+.door { min-height: 100vh; display: grid; align-content: center; justify-items: start; gap: 22px; padding: 60px max(24px, calc((100vw - 900px) / 2)); background: var(--lime); }
+.door h2 { max-width: 12ch; font: 800 clamp(46px, 8vw, 112px)/0.92 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.door p { max-width: 46ch; font-size: 19px; line-height: 1.5; }
+.door .go { background: var(--night); color: #fff; }
+.door form { width: min(560px, 100%); }
+.door label { display: block; margin-bottom: 8px; font-size: 16px; font-weight: 650; }
+.door form div { display: flex; gap: 10px; }
+.door input { flex: 1; min-width: 0; padding: 15px 22px; border: 2px solid var(--night); border-radius: 99px; background: #fff; font-size: 17px; }
+.door form .primary { padding: 0 26px; }
+.door-demo { padding: 6px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.older { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 16px; }
+.side-tools small { overflow-wrap: anywhere; }

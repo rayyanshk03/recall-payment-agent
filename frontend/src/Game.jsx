@@ -40,7 +40,7 @@ export default function Game({ backend, onReal }) {
     saving.current = saving.current.then(async () => {
       let known = customer
       for (const event of events) {
-        await post('events', { customer: known, event }, 60000).catch(() => { lost.current = true })
+        await post('events', { customer: known, event }, 60000, { open: true }).catch(() => { lost.current = true })
         known = { ...known, events: [...known.events, event] }
       }
     })
@@ -50,7 +50,7 @@ export default function Game({ backend, onReal }) {
     if (live && !lost.current) {
       try {
         await saving.current
-        if (!lost.current) return await post('duel', { customer: you, today: date, text: excuse }, 60000)
+        if (!lost.current) return await post('duel', { customer: you, today: date, text: excuse }, 60000, { open: true })
       } catch {
         /* fall through to the fixed lines */
       }

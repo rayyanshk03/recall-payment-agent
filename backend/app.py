@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from groq import AsyncGroq
 from hindsight_client import Hindsight
 from pydantic import BaseModel, Field
 
+from accounts import Accounts, signed_in
 from advisor import Advisor
 from chat import checked_events, promised
 from memory import Memory
@@ -137,6 +138,8 @@ async def lifespan(app):
         if groq_key
         else None
     )
+    supabase = os.getenv("SUPABASE_URL")
+    app.state.accounts = Accounts(supabase) if supabase else None
     yield
     if client:
         await client.aclose()
@@ -161,6 +164,19 @@ def part(request: Request, name: str):
     if value is None:
         raise HTTPException(503, f"{name} is not configured. Check backend/.env.")
     return value
+
+
+# The signed-in user's id, or None on the open demo.
+Owner = Annotated[str | None, Depends(signed_in)]
+
+
+OWN = "own-shop"  # inside a private bank there is only one shop and one writer
+
+
+def memory_of(request: Request, owner):
+    """A signed-in shop has a memory bank of its own. The id comes from the checked token, never from the request."""
+    memory = part(request, "memory")
+    return memory.private(owner) if owner else memory
 
 
 async def call(action):
@@ -190,14 +206,14 @@ def health(request: Request):
 
 
 @app.post("/api/events")
-async def add_event(body: EventIn, request: Request):
-    await call(part(request, "memory").retain(body.customer, body.event))
+async def add_event(body: EventIn, request: Request, owner: Owner):
+    await call(memory_of(request, owner).retain(body.customer, body.event))
     return {"saved": 1}
 
 
 @app.post("/api/sync")
-async def sync(body: SyncIn, request: Request):
-    memory = part(request, "memory")
+async def sync(body: SyncIn, request: Request, owner: Owner):
+    memory = memory_of(request, owner)
     saved = 0
     for customer in body.customers:
         # Every memory carries its own date, so one customer's events can be saved together.
@@ -207,9 +223,11 @@ async def sync(body: SyncIn, request: Request):
 
 
 @app.post("/api/advice")
-async def advice(body: AdviceIn, request: Request):
+async def advice(body: AdviceIn, request: Request, owner: Owner):
     """With memory: Hindsight reflect analyses, Groq writes. Reflect alone is the backup. Without: Groq."""
     customer, today = body.customer, body.today
+    if owner:
+        body.shop = body.writer = OWN
     invoice = next((i for i in customer.invoices if i.amount > i.paid), None)
     if invoice is None:
         raise HTTPException(400, "Nothing is owed.")
@@ -231,7 +249,7 @@ async def advice(body: AdviceIn, request: Request):
         raw = await call(advisor.suggest(customer.name, bill, today, []))
         return await call(as_async(reply, raw, [], "groq"))
 
-    memory = part(request, "memory")
+    memory = memory_of(request, owner)
     advisor = request.app.state.advisor
     if advisor:
         try:
@@ -278,7 +296,7 @@ async def shop_knowledge(memory, shop, writer):
 
 
 @app.post("/api/chat")
-async def read_chat(body: ChatIn, request: Request):
+async def read_chat(body: ChatIn, request: Request, owner: Owner):
     """Finds promises, payments and excuses in a WhatsApp chat. Saves nothing: the owner confirms first."""
     lines = [line for line in body.lines if line.date <= body.today]
     if not lines:
@@ -288,9 +306,9 @@ async def read_chat(body: ChatIn, request: Request):
 
 
 @app.post("/api/duel")
-async def duel(body: DuelIn, request: Request):
+async def duel(body: DuelIn, request: Request, owner: Owner):
     """The game: the same model answers the same excuse twice, once with Hindsight's records and once without."""
-    memory, advisor = part(request, "memory"), part(request, "advisor")
+    memory, advisor = memory_of(request, owner), part(request, "advisor")
     owed = sum(i.amount - i.paid for i in body.customer.invoices)
     records = await call(memory.records(body.customer))
     asks = [advisor.answer(body.text, owed, body.today, r) for r in ([[], records] if records else [[]])]
@@ -307,26 +325,26 @@ async def duel(body: DuelIn, request: Request):
 
 
 @app.post("/api/style")
-async def style(body: EditIn, request: Request):
-    await call(part(request, "memory").retain_edit(body.writer, body.date, body.draft, body.sent))
+async def style(body: EditIn, request: Request, owner: Owner):
+    await call(memory_of(request, owner).retain_edit(OWN if owner else body.writer, body.date, body.draft, body.sent))
     return {"saved": 1}
 
 
 @app.post("/api/lessons")
-async def lessons(body: LessonsIn, request: Request):
-    memory = part(request, "memory")
-    await in_batches(memory.retain_lesson(body.shop, item) for item in body.lessons)
+async def lessons(body: LessonsIn, request: Request, owner: Owner):
+    memory = memory_of(request, owner)
+    await in_batches(memory.retain_lesson(OWN if owner else body.shop, item) for item in body.lessons)
     return {"saved": len(body.lessons)}
 
 
 @app.post("/api/learned")
-async def learned(body: LearnedIn, request: Request):
-    return {"answer": await call(part(request, "memory").learned(body.id, body.topic))}
+async def learned(body: LearnedIn, request: Request, owner: Owner):
+    return {"answer": await call(memory_of(request, owner).learned(OWN if owner else body.id, body.topic))}
 
 
 @app.post("/api/ask")
-async def ask(body: AskIn, request: Request):
-    return {"answer": await call(part(request, "memory").reflect(body.customer, body.question))}
+async def ask(body: AskIn, request: Request, owner: Owner):
+    return {"answer": await call(memory_of(request, owner).reflect(body.customer, body.question))}
 
 
 # After `npm run build`, this one server also serves the website.

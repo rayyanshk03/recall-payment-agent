@@ -136,7 +136,7 @@ Open the address it prints and choose **Open the desk**. Click the shop name at 
 **Tests**, with no keys needed
 
 ```bash
-cd backend && pip install httpx && python test_app.py
+cd backend && pip install httpx && python test_app.py && python test_accounts.py
 ```
 
 ```bash
@@ -146,14 +146,15 @@ cd frontend && npm test
 ## Honest limits
 
 - **The demo shop is invented**, with its customers and amounts. The AI and the memory are real.
-- **There is no login yet**, and bills are kept in one browser. Do not enter real customers on a public copy.
+- **Sign-in needs setting up** ([how](DEPLOY.md)). With it, each shop has its own memory that no other account can reach.
+- **Bills are still kept in one browser.** Clearing it loses them, so export first. An online database is next.
 - **The game says which replies you are getting.** If the server is not connected, it uses lines written in advance.
 - **The slider in Watch it learn uses fixed rules.** *Run live* uses Hindsight.
 - **The Pakka Meter needs history.** With one or two promises it is a hint, not a verdict.
 - **Groq's free plan is small**, about 100 requests a day for each model.
 - **A payment after a message is not proof** that the message caused it.
 
-**Next:** accounts and backup, then a trial with real shopkeepers.
+**Next:** an online database and backup, then a trial with real shopkeepers.
 
 ## Team
 
