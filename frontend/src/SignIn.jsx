@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { account, nameShop, signInError, withEmail, withGoogle } from './auth.js'
 import { switchLedger } from './store.js'
 
+// Off until an email service is connected: Supabase's own sender does not reach real shopkeepers.
+const EMAIL = import.meta.env.VITE_EMAIL_SIGN_IN === 'on'
+
 export default function SignIn() {
   return (
     <section className="door">
@@ -63,13 +66,13 @@ function Enter() {
       <h2>Your shop, only yours</h2>
       <p>Sign in so nobody else can see your customers or what Recall remembers about them.</p>
       <button className="go" onClick={() => run(withGoogle)} disabled={busy}>Continue with Google</button>
-      <form onSubmit={mail}>
+      {EMAIL && <form onSubmit={mail}>
         <label htmlFor="door-email">Or get a sign-in link by email</label>
         <div>
           <input id="door-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
           <button className="primary" disabled={busy}>Send link</button>
         </div>
-      </form>
+      </form>}
       {note && <p role="alert">{note}</p>}
     </>
   )

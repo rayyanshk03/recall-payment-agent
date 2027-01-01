@@ -75,7 +75,8 @@ without an account, as before.
 6. In the Supabase **SQL Editor**, run [`database/customers.sql`](database/customers.sql) once, before you deploy the site.
    It makes the table for customers and bills, where each account can reach only its own rows.
 
-Set Railway first. Supabase's own email sender is for testing, so connect an email service before real shops use links.
+Set Railway first. Sign-in links by email are hidden, because Supabase's own sender is only for testing.
+To offer them, connect an email service in Supabase, then set `VITE_EMAIL_SIGN_IN` to `on` in Vercel and deploy.
 
 Supabase's free plan pauses a project nobody uses and keeps no backups you can restore. Move to a paid plan, or export
 often, before shops depend on it.
