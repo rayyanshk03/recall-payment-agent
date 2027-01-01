@@ -5,9 +5,10 @@ import { daysLate, isOverdue, owed, today } from './store.js'
 import { openInvoice, rupees } from './advice.js'
 import { acceptedCount, recoveredAfterMessages, totals } from './analytics.js'
 import { lessons } from './lessons.js'
+import { t } from './i18n.js'
 
 export default function Analytics({ customers, onOpen }) {
-  const t = totals(customers)
+  const all = totals(customers)
   const recovered = recoveredAfterMessages(customers)
   const days = lessons(customers).filter((l) => l.worked).map((l) => l.days).sort((a, b) => a - b)
   const usual = days[Math.floor(days.length / 2)]
@@ -16,26 +17,30 @@ export default function Analytics({ customers, onOpen }) {
 
   const late = (c) => daysLate(openInvoice(c).due_date)
   const ageing = [
-    ['1–15 days', 1, 15],
-    ['16–45 days', 16, 45],
-    ['Over 45 days', 46, Infinity],
+    [t('1–15 days'), 1, 15],
+    [t('16–45 days'), 16, 45],
+    [t('Over 45 days'), 46, Infinity],
   ].map(([label, from, to]) => [label, customers.filter((c) => isOverdue(c) && late(c) >= from && late(c) <= to).reduce((s, c) => s + owed(c), 0)])
 
   return (
     <>
       <Headline
-        title="Came in after your messages"
+        title={t('Came in after your messages')}
         value={rupees(recovered)}
-        text={`${days.length} messages led to payment${days.length ? `, usually within ${usual} ${usual === 1 ? 'day' : 'days'}` : ''}. ${kept} of ${t.promises} promises were kept.${approved ? ` You approved ${approved} ${approved === 1 ? 'message' : 'messages'} here.` : ''}`}
+        text={[
+          days.length ? t(usual === 1 ? '{n} messages led to payment, usually within {d} day.' : '{n} messages led to payment, usually within {d} days.', { n: days.length, d: usual }) : t('0 messages led to payment.'),
+          t('{a} of {b} promises were kept.', { a: kept, b: all.promises }),
+          approved && t(approved === 1 ? 'You approved {n} message here.' : 'You approved {n} messages here.', { n: approved }),
+        ].filter(Boolean).join(' ')}
       />
 
       <section className="panel chart">
-        <h3>Who owes the most</h3>
+        <h3>{t('Who owes the most')}</h3>
         <Columns customers={customers} onOpen={onOpen} />
       </section>
 
       <section className="panel">
-        <h3>How late is the money?</h3>
+        <h3>{t('How late is the money?')}</h3>
         <Donut data={ageing} />
       </section>
     </>

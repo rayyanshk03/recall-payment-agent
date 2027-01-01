@@ -2,6 +2,7 @@
 // Only the situation, the approach and the result cross between customers. Never a name, a bill or a quote.
 import { messageOutcome } from './analytics.js'
 import { REPEAT, advise, balance, openInvoice, rupees } from './advice.js'
+import { hindi, t } from './i18n.js'
 
 export const SITUATIONS = {
   early: 'Before the bill is due',
@@ -62,6 +63,13 @@ export function patterns(list) {
   })
 }
 
+// A lesson as the owner reads it. The server sends the saved English sentence, so that one is taken apart first.
+const shown = (when, what, a, b) => t('{when}: “{what}” led to payment {a} of {b} times.', { when: t(when), what: t(what), a, b })
+export function lessonText(text) {
+  const [, when, what, a, b] = (hindi && /^(.+?): (.+) led to payment (\d+) of (\d+) times/.exec(text)) || []
+  return when ? shown(when, what, a, b) : text
+}
+
 const CALL = /\bcall\b/i
 
 // For a customer with no history: what has worked most for others in the same spot. Needs two successes.
@@ -84,8 +92,8 @@ export function adviseWithShop(customer, customers, today) {
     title,
     message,
     strategy: tip.approach,
-    reason: 'No history with this customer yet, so this uses what worked for similar customers in your shop.',
-    shop_evidence: [`${tip.label}: “${tip.approach}” led to payment ${tip.worked} of ${tip.tried} times.`],
+    reason: t('No history with this customer yet, so this uses what worked for similar customers in your shop.'),
+    shop_evidence: [shown(tip.label, tip.approach, tip.worked, tip.tried)],
   }
 }
 

@@ -5,6 +5,7 @@ import data from '../../backend/data/sample_data.json'
 import { advise, formatDate, rupees } from './advice.js'
 import { missedCount, owed, switchLedger } from './store.js'
 import { Bars, Calendar, Coin, Eyes, Halves, Loop, Quarter, Ring } from './Shapes.jsx'
+import { choose } from './i18n.js'
 import './landing.css'
 
 const ramesh = data.customers[0]
@@ -195,6 +196,7 @@ export default function Landing() {
         <span className="name"><i><RotateCcw size={20} strokeWidth={2.6} /></i><b>Recall</b></span>
         <nav>
           <button onClick={() => go('try')}>Try it</button>
+          <button className="in-hindi" lang="hi" onClick={(e) => { choose('hi'); to('mine').onClick(e) }}>हिन्दी</button>
           <button onClick={() => go('how')}>How it works</button>
           <button onClick={to('demo').onClick}>See the demo</button>
           <a {...to('mine')}>Open my shop</a>

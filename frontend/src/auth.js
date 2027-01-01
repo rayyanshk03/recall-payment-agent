@@ -1,5 +1,6 @@
 // Signing in, for the owner's own shop. The demo and the game never need it.
 // Without the two settings below the site works as before, with no accounts.
+import { t } from './i18n.js'
 const URL_ = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_KEY // the publishable key: made to be public
 export const canSignIn = !!(URL_ && KEY)
@@ -43,10 +44,10 @@ if (canSignIn && wantsShop()) {
     const { data, error } = await (await supabase()).auth.getSession()
     const user = data.session?.user
     if (user) account = { id: user.id, email: user.email, shopName: (user.user_metadata.shop_name ?? '').trim(), upi: user.user_metadata.upi_id ?? '' }
-    else if (returning) signInError = params.get('error') === 'access_denied' ? 'Sign-in was cancelled.' : 'That link did not work. It may be old, or opened in another browser.'
-    else if (error) signInError = 'Your sign-in could not be checked. Try again.'
+    else if (returning) signInError = params.get('error') === 'access_denied' ? t('Sign-in was cancelled.') : t('That link did not work. It may be old, or opened in another browser.')
+    else if (error) signInError = t('Your sign-in could not be checked. Try again.')
   } catch {
-    signInError = 'Sign-in could not be reached. Check your connection.'
+    signInError = t('Sign-in could not be reached. Check your connection.')
   }
   if (returning) window.history.replaceState(null, '', window.location.pathname + '#desk')
 }

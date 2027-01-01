@@ -4,6 +4,8 @@ import { ChevronUp, Download, LogOut, Plus, RefreshCw, RotateCcw } from 'lucide-
 import { closeShop, exportCsv, ledger, shop, switchLedger } from './store.js'
 import { account, signOut } from './auth.js'
 import { Eyes } from './Shapes.jsx'
+import { Tongue } from './Say.jsx'
+import { t } from './i18n.js'
 
 const NAV = [
   ['today', 'Today'],
@@ -18,39 +20,42 @@ export default function Sidebar({ view, setView, customers, backend, notice, sav
   // The memory test opens from Watch it learn; a customer page belongs to Customers.
   const active = view === 'memorytest' ? 'learn' : NAV.some(([id]) => id === view) ? view : view === 'add' ? null : 'list'
   const { left, failed } = saving
-  const online = left ? (failed ? `${left} ${left === 1 ? 'change' : 'changes'} waiting to be saved online` : 'Saving…') : failed ? 'Not connected. Showing your last copy' : ''
+  const online = left ? (failed ? t(left === 1 ? '{n} change waiting to be saved online' : '{n} changes waiting to be saved online', { n: left }) : t('Saving…')) : failed ? t('Not connected. Showing your last copy') : ''
   const leave = async () => {
     if (await closeShop()) signOut().finally(() => switchLedger('demo'))
   }
   return (
     <aside>
-      <a className="brand" href="#" title="Back to the home page"><h1>Recall</h1><Eyes /></a>
+      <div className="top-line">
+        <a className="brand" href="#" title={t('Back to the home page')}><h1>{t('Recall')}</h1><Eyes /></a>
+        <Tongue />
+      </div>
 
-      <nav aria-label="Main">
+      <nav aria-label={t('Main')}>
         {NAV.map(([id, label]) => (
           <button key={id} className={active === id ? 'on' : ''} aria-current={active === id ? 'page' : undefined} onClick={() => setView(id)}>
             {active === id && <motion.i layoutId="nav" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
-            <span>{label}</span>
+            <span>{t(label)}</span>
           </button>
         ))}
-        <button className="add" onClick={() => setView('add')}><Plus size={18} /> Add customer</button>
+        <button className="add" onClick={() => setView('add')}><Plus size={18} />{' '}{t('Add customer')}</button>
       </nav>
 
       <details className="side-ledger">
         <summary>
           <span>
             <strong>{shop.name}</strong>
-            <small role="status"><i className={backend.memory && !online ? 'live' : ''} /> {online || notice || (backend.memory ? 'Hindsight connected' : 'Hindsight offline')}</small>
+            <small role="status"><i className={backend.memory && !online ? 'live' : ''} /> {online || notice || t(backend.memory ? 'Hindsight connected' : 'Hindsight offline')}</small>
           </span>
           <ChevronUp size={18} />
         </summary>
         <div className="side-tools">
-          <button onClick={() => switchLedger(ledger === 'demo' ? 'mine' : 'demo')}>{ledger === 'demo' ? 'Open my own shop' : 'Switch to the demo ledger'}</button>
-          {backend.memory && <button onClick={onSync}><RefreshCw size={15} /> Sync memory</button>}
-          <button onClick={() => exportCsv(customers)}><Download size={15} /> Export</button>
-          <button onClick={onReset}><RotateCcw size={15} /> {ledger === 'demo' ? 'Reset' : 'Clear'}</button>
-          {account && <button onClick={leave}><LogOut size={15} /> Sign out</button>}
-          {account && <small>{account.email}<br />{online || 'Saved online'}</small>}
+          <button onClick={() => switchLedger(ledger === 'demo' ? 'mine' : 'demo')}>{ledger === 'demo' ? t('Open my own shop') : t('Switch to the demo ledger')}</button>
+          {backend.memory && <button onClick={onSync}><RefreshCw size={15} />{' '}{t('Sync memory')}</button>}
+          <button onClick={() => exportCsv(customers)}><Download size={15} />{' '}{t('Export')}</button>
+          <button onClick={onReset}><RotateCcw size={15} /> {ledger === 'demo' ? t('Reset') : t('Clear')}</button>
+          {account && <button onClick={leave}><LogOut size={15} />{' '}{t('Sign out')}</button>}
+          {account && <small>{account.email}<br />{online || t('Saved online')}</small>}
         </div>
       </details>
     </aside>

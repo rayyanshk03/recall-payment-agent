@@ -4,6 +4,8 @@ import Import from './Import.jsx'
 import { canPickContacts, readRows } from './people.js'
 import { findSame } from './ledger.js'
 import { openInvoice, balance, formatDate, rupees } from './advice.js'
+import { t } from './i18n.js'
+import { Say } from './Say.jsx'
 
 const SAMPLE = `name,business,amount,due_date
 Priya,Priya Textiles,25000,10/12/2026
@@ -31,7 +33,7 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
 
   const importAll = () => {
     for (const row of preview) onAdd(row)
-    setNotice(`${preview.length} customer${preview.length === 1 ? '' : 's'} added.`)
+    setNotice(t(preview.length === 1 ? '{n} customer added.' : '{n} customers added.', { n: preview.length }))
     setCsv('')
   }
 
@@ -46,62 +48,62 @@ export default function AddCustomer({ customers, backend, onImport, onAdd, onOpe
   return (
     <>
       <header className="title">
-        <h2>Add customer</h2>
-        <div className="segment" role="group" aria-label="How to add">
-          {Object.entries(WAYS).map(([id, label]) => <button key={id} className={way === id ? 'on' : ''} aria-pressed={way === id} onClick={() => setWay(id)}>{label}</button>)}
+        <h2>{t('Add customer')}</h2>
+        <div className="segment" role="group" aria-label={t('How to add')}>
+          {Object.entries(WAYS).map(([id, label]) => <button key={id} className={way === id ? 'on' : ''} aria-pressed={way === id} onClick={() => setWay(id)}>{t(label)}</button>)}
         </div>
       </header>
       {way === 'chat' && <Import customers={customers} backend={backend} onSave={onImport} />}
       {way === 'contacts' && <Contacts customers={customers} onAdd={onAdd} onDone={onOpen} />}
       {way === 'form' && <form className="panel form full" onSubmit={submit} onChange={() => setTwin(null)}>
-        <h3>New customer</h3>
-        <label>Customer name<input name="name" required pattern=".*\S.*" /></label>
-        <label>Business name<input name="business" required pattern=".*\S.*" /></label>
-        <label>WhatsApp number (optional)<input name="phone" type="tel" pattern="[0-9+ \-]{10,16}" /></label>
-        <label>Amount due (₹)<input name="amount" type="number" min="1" required /></label>
-        <label>Due date<input name="dueDate" type="date" required /></label>
+        <h3>{t('New customer')}</h3>
+        <label>{t('Customer name')}<input name="name" required pattern=".*\S.*" /></label>
+        <label>{t('Business name')}<input name="business" required pattern=".*\S.*" /></label>
+        <label>{t('WhatsApp number (optional)')}<input name="phone" type="tel" pattern="[0-9+ \-]{10,16}" /></label>
+        <label>{t('Amount due (₹)')}<input name="amount" type="number" min="1" required /></label>
+        <label>{t('Due date')}<input name="dueDate" type="date" required /></label>
         {twin && (
           <p className="twin" role="alert">
-            {twin.business} ({twin.name}) is already in your shop{openInvoice(twin) ? ` and owes ${rupees(balance(openInvoice(twin)))}` : ''}. Is this someone new?
+            {t(openInvoice(twin) ? '{shop} ({name}) is already in your shop and owes {amount}. Is this someone new?' : '{shop} ({name}) is already in your shop. Is this someone new?', { shop: twin.business, name: twin.name, amount: openInvoice(twin) && rupees(balance(openInvoice(twin))) })}
           </p>
         )}
         <div className="actions">
-          {twin && <button type="button" className="primary" onClick={() => onOpen(twin.id)}>Open the one I have</button>}
-          <button className={twin ? 'secondary' : 'primary'}>{twin ? 'Add anyway' : 'Add'}</button>
-          <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+          {twin && <button type="button" className="primary" onClick={() => onOpen(twin.id)}>{t('Open the one I have')}</button>}
+          <button className={twin ? 'secondary' : 'primary'}>{twin ? t('Add anyway') : t('Add')}</button>
+          <button type="button" className="secondary" onClick={onCancel}>{t('Cancel')}</button>
         </div>
       </form>}
 
       {way === 'csv' && <section className="panel form full">
-        <h3>Import a CSV</h3>
-        <p className="muted">Columns: <code>name, business, amount, due_date</code> and <code>phone</code> if you have it. One customer per row, dates like 20/12/2026.</p>
-        <label>Pick a file<input type="file" accept=".csv,text/csv" onChange={onFile} /></label>
-        <label>Or paste the CSV<textarea rows="5" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={SAMPLE} /></label>
-        {csv.trim() && missing.length > 0 && <p role="alert">The first row must name the columns. Missing: {missing.join(', ')}.</p>}
+        <h3>{t('Import a CSV')}</h3>
+        <p className="muted"><Say text="Columns: {columns} and {phone} if you have it. One customer per row, dates like 20/12/2026." columns={<code>name, business, amount, due_date</code>} phone={<code>phone</code>} /></p>
+        <label>{t('Pick a file')}<input type="file" accept=".csv,text/csv" onChange={onFile} /></label>
+        <label>{t('Or paste the CSV')}<textarea rows="5" value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={SAMPLE} /></label>
+        {csv.trim() && missing.length > 0 && <p role="alert">{t('The first row must name the columns. Missing: {names}.', { names: missing.join(', ') })}</p>}
         {problems.length > 0 && (
           <div className="twin" role="alert">
-            {problems.length} {problems.length === 1 ? 'row' : 'rows'} cannot be added:
-            {problems.slice(0, 5).map((p) => <p key={p.line}>Row {p.line}{p.name && ` (${p.name})`}: {p.wrong}</p>)}
-            {problems.length > 5 && <p>and {problems.length - 5} more</p>}
+            {t(problems.length === 1 ? '{n} row cannot be added:' : '{n} rows cannot be added:', { n: problems.length })}
+            {problems.slice(0, 5).map((p) => <p key={p.line}>{t('Row {n}', { n: p.line })}{p.name && ` (${p.name})`}: {p.wrong}</p>)}
+            {problems.length > 5 && <p>{t('and {n} more', { n: problems.length - 5 })}</p>}
           </div>
         )}
         {twins.length > 0 && (
           <label className="twin"><input type="checkbox" checked={keepTwins} onChange={(e) => setKeepTwins(e.target.checked)} />
-            {twins.length} {twins.length === 1 ? 'row looks' : 'rows look'} like a customer you already have, so {twins.length === 1 ? 'it is' : 'they are'} left out. Tick to add {twins.length === 1 ? 'it' : 'them'} anyway.
+            {t(twins.length === 1 ? '{n} row looks like a customer you already have, so it is left out. Tick to add it anyway.' : '{n} rows look like a customer you already have, so they are left out. Tick to add them anyway.', { n: twins.length })}
           </label>
         )}
         {preview.length > 0 && (
           <>
-            <p className="muted">Ready to add {preview.length} customer{preview.length === 1 ? '' : 's'}:</p>
+            <p className="muted">{t(preview.length === 1 ? 'Ready to add {n} customer:' : 'Ready to add {n} customers:', { n: preview.length })}</p>
             <ul className="csv-preview">
               {preview.slice(0, 5).map((r, i) => (
-                <li key={i}>{r.name} ({r.business}) — ₹{r.amount.toLocaleString('en-IN')} due {formatDate(r.dueDate)}</li>
+                <li key={i}>{r.name} ({r.business}) — {t('{amount} due {date}', { amount: rupees(r.amount), date: formatDate(r.dueDate) })}</li>
               ))}
-              {preview.length > 5 && <li className="muted">and {preview.length - 5} more…</li>}
+              {preview.length > 5 && <li className="muted">{t('and {n} more', { n: preview.length - 5 })}</li>}
             </ul>
             <div className="actions">
-              <button type="button" className="primary" onClick={importAll}>Import {preview.length}</button>
-              <button type="button" className="secondary" onClick={() => setCsv('')}>Clear</button>
+              <button type="button" className="primary" onClick={importAll}>{t('Import {n}', { n: preview.length })}</button>
+              <button type="button" className="secondary" onClick={() => setCsv('')}>{t('Clear')}</button>
             </div>
           </>
         )}

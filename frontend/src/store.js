@@ -3,6 +3,7 @@ import data from '../../backend/data/sample_data.json'
 import { balance, openInvoice } from './advice.js'
 import { account, canSignIn, remote } from './auth.js'
 import { addOp, apply, clearOp, createLedger, editOp, eventsOp, redateOp } from './ledger.js'
+import { t } from './i18n.js'
 
 // Two ledgers: the demo shop, frozen on the day its story ends, and the owner's own, on today's date.
 const read = (key) => {
@@ -71,7 +72,7 @@ if (online && !locked) {
   if (box.read().list.length || list.length) online.sync()
   else {
     const root = document.getElementById('root')
-    if (root) root.innerHTML = '<section class="door" role="status"><h2>Opening your shop…</h2></section>'
+    if (root) root.innerHTML = '<section class="door" role="status"><h2>' + t('Opening your shop…') + '</h2></section>'
     if (!(await online.sync()) && !known) unreachable = true
   }
   if (read(BOX) !== null) localStorage.removeItem(early)
@@ -91,7 +92,7 @@ export async function closeShop() {
   if (!online || locked) return true
   const saved = await online.sync()
   const left = online.waiting()
-  if (left && !window.confirm(`${left} ${left === 1 ? 'change is' : 'changes are'} not saved online yet. They stay in this browser until you sign in again here. Sign out now?`)) return false
+  if (left && !window.confirm(t(left === 1 ? '{n} change is not saved online yet. It stays in this browser until you sign in again here. Sign out now?' : '{n} changes are not saved online yet. They stay in this browser until you sign in again here. Sign out now?', { n: left }))) return false
   if (saved && !left) localStorage.removeItem(BOX)
   return true
 }

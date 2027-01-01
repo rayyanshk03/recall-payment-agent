@@ -1,6 +1,7 @@
 // Customers from outside the app: a CSV file, or the phone's own contacts.
 
 // Shops write dates many ways. Day comes first here, as it does in India.
+import { t } from './i18n.js'
 export function readDate(text) {
   const t = String(text ?? '').trim()
   let parts = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)?.slice(1)
@@ -69,7 +70,7 @@ export function readRows(text) {
       amount: Number(cell(amount).replace(/rs\.?|inr|[₹,\s]/gi, '')),
       dueDate: readDate(cell(due)),
     }
-    const wrong = !row.name ? 'no name' : !(row.amount > 0) ? 'no amount' : !row.dueDate ? `date "${cell(due)}" not understood` : ''
+    const wrong = !row.name ? t('no name') : !(row.amount > 0) ? t('no amount') : !row.dueDate ? t('date "{date}" not understood', { date: cell(due) }) : ''
     if (wrong) problems.push({ line: i + 2, name: row.name, wrong })
     else good.push(row)
   })

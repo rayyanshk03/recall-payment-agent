@@ -3,6 +3,7 @@
 import { advise, balance, formatDate, openDispute, openInvoice, rupees } from './advice.js'
 import { worksFor } from './analytics.js'
 import { promiseState } from './promises.js'
+import { t } from './i18n.js'
 
 const DAY = 86400000
 export const addDays = (date, n) => new Date(Date.parse(date) + n * DAY).toISOString().slice(0, 10)
@@ -23,31 +24,31 @@ export function decide(customer, today) {
   const promise = events.findLast((e) => e.type === 'promise')
   const state = promise && promiseState(customer, promise, today).status
   if (['upcoming', 'soon', 'due_today'].includes(state))
-    return wait(addDays(promise.promise_date, 1), `Promised for ${formatDate(promise.promise_date)}. Chasing before then costs goodwill.`, promise)
+    return wait(addDays(promise.promise_date, 1), t('Promised for {date}. Chasing before then costs goodwill.', { date: formatDate(promise.promise_date) }), promise)
 
   const missed = events.filter((e) => e.type === 'broken_promise').length + (state === 'overdue' ? 1 : 0)
   const paidSomething = customer.events.some((e) => e.type === 'payment')
   if (missed >= 2 && !paidSomething)
     return {
       action: 'visit',
-      reason: `${missed} promises missed and nothing ever paid. Another message will not change that.`,
+      reason: t('{n} promises missed and nothing ever paid. Another message will not change that.', { n: missed }),
       because: events.findLast((e) => e.type === 'broken_promise') ?? promise,
     }
 
   const dispute = openDispute(customer, invoice)
-  if (dispute) return { action: 'call', reason: 'The bill is disputed. Settle that before asking for money.', because: dispute }
+  if (dispute) return { action: 'call', reason: t('The bill is disputed. Settle that before asking for money.'), because: dispute }
 
   if (invoice.due_date > addDays(today, HEADS_UP_DAYS))
-    return wait(addDays(invoice.due_date, -HEADS_UP_DAYS), `Not due until ${formatDate(invoice.due_date)}.`)
+    return wait(addDays(invoice.due_date, -HEADS_UP_DAYS), t('Not due until {date}.', { date: formatDate(invoice.due_date) }))
 
   const last = events.findLast((e) => e.type === 'message')
   if (last && daysBetween(last.date, today) < QUIET_DAYS)
-    return wait(addDays(last.date, QUIET_DAYS), `Messaged on ${formatDate(last.date)}. Give them time to answer.`, last)
+    return wait(addDays(last.date, QUIET_DAYS), t('Messaged on {date}. Give them time to answer.', { date: formatDate(last.date) }), last)
 
   const worked = worksFor(customer).find((row) => row.worked > 0)
   const proof = worked && customer.events.findLast((e) => e.strategy === worked.strategy)
   if (worked?.strategy === 'Saturday reminder' && nextSaturday(today) !== today)
-    return wait(nextSaturday(today), 'Has cash after the Saturday bazaar. Asking midweek went unanswered.', proof)
+    return wait(nextSaturday(today), t('Has cash after the Saturday bazaar. Asking midweek went unanswered.'), proof)
 
   const reason = advise(customer, today, true).reason
   if (missed === 0 && ['Phone call', 'Evening call'].includes(worked?.strategy)) return { action: 'call', reason, because: proof }

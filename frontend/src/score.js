@@ -1,6 +1,7 @@
 // Payment behaviour score, worked out from events, with the reasons alongside.
 // Transparent heuristic for a demo. Not a credit rating.
 import { balance, openInvoice } from './advice.js'
+import { t } from './i18n.js'
 
 // The last approach that led to a payment, if nothing failed in between.
 function strategyThatWorked(customer) {
@@ -37,37 +38,37 @@ export function behaviourScore(customer, today) {
 
   if (missed > 0) {
     score -= Math.min(missed * 15, 45)
-    reasons.push(`${missed} missed ${missed === 1 ? 'promise' : 'promises'}`)
+    reasons.push(t(missed === 1 ? '{n} missed promise' : '{n} missed promises', { n: missed }))
   }
-  if (partials > 0) reasons.push(`${partials} partial payment${partials === 1 ? '' : 's'}`)
+  if (partials > 0) reasons.push(t(partials === 1 ? '{n} partial payment' : '{n} partial payments', { n: partials }))
   if (worked) {
     score += 10
-    reasons.push(`${worked} accepted before`)
+    reasons.push(t('{what} accepted before', { what: t(worked) }))
   }
   if (daysLate > 0) {
     score -= Math.min(daysLate, 20)
-    reasons.push(`${daysLate} day${daysLate === 1 ? '' : 's'} overdue`)
+    reasons.push(t(daysLate === 1 ? '{n} day overdue' : '{n} days overdue', { n: daysLate }))
   }
   if (payments > 0 && missed === 0) {
     score += 5
-    reasons.push(`${payments} payment${payments === 1 ? '' : 's'} on record, no misses`)
+    reasons.push(t(payments === 1 ? '{n} payment on record, no misses' : '{n} payments on record, no misses', { n: payments }))
   }
-  if (events.length === 0) reasons.push('No history yet')
-  if (invoice) reasons.push(`Current balance: ₹${balance(invoice).toLocaleString('en-IN')}`)
+  if (events.length === 0) reasons.push(t('No history yet'))
+  if (invoice) reasons.push(t('Current balance: {amount}', { amount: '₹' + balance(invoice).toLocaleString('en-IN') }))
 
   score = Math.max(0, Math.min(100, score))
   const band =
-    score >= 75 ? { label: 'Reliable', tone: 'good' } :
-    score >= 50 ? { label: 'Watch', tone: 'calm' } :
-    score >= 25 ? { label: 'Needs attention', tone: 'warn' } :
-                  { label: 'At risk', tone: 'bad' }
+    score >= 75 ? { label: t('Reliable'), tone: 'good' } :
+    score >= 50 ? { label: t('Watch'), tone: 'calm' } :
+    score >= 25 ? { label: t('Needs attention'), tone: 'warn' } :
+                  { label: t('At risk'), tone: 'bad' }
 
   // Escalate when commitments keep failing and there is no sign of goodwill.
   const escalate = missed >= 3 && !goodwill && !worked
   const note = goodwill
-    ? 'Has shown willingness to pay (partial payment or reply on record).'
+    ? t('Has shown willingness to pay (partial payment or reply on record).')
     : missed > 0
-      ? 'Repeated missed dates with no partial payment or reply yet.'
+      ? t('Repeated missed dates with no partial payment or reply yet.')
       : null
 
   return { score, band, reasons, escalate, note, missed, partials, worked }

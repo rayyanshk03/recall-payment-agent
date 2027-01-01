@@ -1,13 +1,16 @@
 // Memory-evolution stages for one customer: how Recall's understanding grew over time.
 // Built from the recorded events, not from a template.
+import { formatDate } from './advice.js'
+import { t } from './i18n.js'
+
 const LABEL = {
-  Unknown: 'Unknown customer',
-  FirstBill: 'First bill opened',
-  FirstPromise: 'First promise recorded',
-  FirstMiss: 'First missed promise',
-  FirstPart: 'First part payment',
-  StrategyWorked: 'Strategy that worked',
-  Current: 'What Recall knows today',
+  Unknown: t('Unknown customer'),
+  FirstBill: t('First bill opened'),
+  FirstPromise: t('First promise recorded'),
+  FirstMiss: t('First missed promise'),
+  FirstPart: t('First part payment'),
+  StrategyWorked: t('Strategy that worked'),
+  Current: t('What Recall knows today'),
 }
 
 const same = (a, b) => a.invoice_id === b.invoice_id
@@ -16,21 +19,21 @@ export function stages(customer, today) {
   const events = customer.events
   const out = []
   if (events.length === 0) {
-    out.push({ key: 'Unknown', label: LABEL.Unknown, date: today, learned: `No history yet for ${customer.name}. Recall would send a plain reminder.` })
+    out.push({ key: 'Unknown', label: LABEL.Unknown, date: today, learned: t('No history yet for {name}. Recall would send a plain reminder.', { name: customer.name }) })
     return out
   }
 
   const first = events[0]
   out.push({
     key: 'Unknown', label: LABEL.Unknown, date: first.date,
-    learned: `Before this, Recall knew nothing about ${customer.name}. Any suggestion would be a plain reminder.`,
+    learned: t('Before this, Recall knew nothing about {name}. Any suggestion would be a plain reminder.', { name: customer.name }),
   })
 
   const promise = events.find((e) => e.type === 'promise')
   if (promise) {
     out.push({
       key: 'FirstPromise', label: LABEL.FirstPromise, date: promise.date,
-      learned: `${customer.name} committed to a date${promise.promise_date ? ` (${formatIso(promise.promise_date)})` : ''}. Recall starts tracking reliability for this customer.`,
+      learned: t(promise.promise_date ? '{name} committed to a date ({date}). Recall starts tracking reliability for this customer.' : '{name} committed to a date. Recall starts tracking reliability for this customer.', { name: customer.name, date: promise.promise_date && formatDate(promise.promise_date) }),
     })
   }
 
@@ -39,8 +42,8 @@ export function stages(customer, today) {
     const before = events.slice(0, events.indexOf(miss))
     const missesBefore = before.filter((e) => e.type === 'broken_promise').length
     out.push({
-      key: 'FirstMiss', label: missesBefore ? 'Another missed promise' : LABEL.FirstMiss, date: miss.date,
-      learned: 'Reliability drops. From now on Recall will not trust the next open promise alone — it will suggest a different ask.',
+      key: 'FirstMiss', label: missesBefore ? t('Another missed promise') : LABEL.FirstMiss, date: miss.date,
+      learned: t('Reliability drops. From now on Recall will not trust the next open promise alone — it will suggest a different ask.'),
     })
   }
 
@@ -55,7 +58,7 @@ export function stages(customer, today) {
       if (x.type === 'message' && x.strategy) {
         out.push({
           key: 'StrategyWorked', label: LABEL.StrategyWorked, date: e.date,
-          learned: `The owner tried “${x.strategy}” and the money came in. Recall now has evidence of an approach that works with this customer, and will suggest it again when promises fail.`,
+          learned: t('The owner tried “{what}” and the money came in. Recall now has evidence of an approach that works with this customer, and will suggest it again when promises fail.', { what: t(x.strategy) }),
         })
         i = events.length
         break
@@ -71,7 +74,7 @@ export function stages(customer, today) {
   if (part && !out.some((s) => s.key === 'StrategyWorked')) {
     out.push({
       key: 'FirstPart', label: LABEL.FirstPart, date: part.date,
-      learned: `A part payment arrived — ${formatMoney(part.amount)} of ${formatMoney(customer.invoices.find((i) => i.id === part.invoice_id)?.amount || 0)}. A sign of willingness to pay, not refusal.`,
+      learned: t('A part payment arrived — {amount} of {all}. A sign of willingness to pay, not refusal.', { amount: formatMoney(part.amount), all: formatMoney(customer.invoices.find((i) => i.id === part.invoice_id)?.amount || 0) }),
     })
   }
 
@@ -81,11 +84,13 @@ export function stages(customer, today) {
   const strategies = Array.from(new Set(events.filter((e) => e.type === 'message' && e.strategy).map((e) => e.strategy)))
   out.push({
     key: 'Current', label: LABEL.Current, date: today,
-    learned: `${missesTotal} missed promise${missesTotal === 1 ? '' : 's'}, ${payTotal} payment${payTotal === 1 ? '' : 's'}${strategies.length ? `, approaches tried: ${strategies.slice(0, 3).join('; ')}` : ''}. The next recommendation uses all of this.`,
+    learned: [
+      t(missesTotal === 1 ? '{n} missed promise' : '{n} missed promises', { n: missesTotal }) + ', ' + t(payTotal === 1 ? '{n} payment' : '{n} payments', { n: payTotal }),
+      ...(strategies.length ? [t('approaches tried: {list}', { list: strategies.slice(0, 3).map((s) => t(s)).join('; ') })] : []),
+    ].join(', ') + t('. The next recommendation uses all of this.'),
   })
 
   return out
 }
 
-const formatIso = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 const formatMoney = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')

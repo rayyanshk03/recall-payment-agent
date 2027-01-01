@@ -68,11 +68,13 @@ class AdviceIn(BaseModel):
     shop: ShopId | None = None
     writer: ShopId | None = None
     shop_name: str = Field(default="", max_length=120)
+    lang: Literal["en", "hi"] = "en"  # what the owner reads
 
 
 class AskIn(BaseModel):
     customer: Customer
     question: str = Field(min_length=1, max_length=300)
+    lang: Literal["en", "hi"] = "en"
 
 
 class DuelIn(BaseModel):
@@ -256,7 +258,7 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
 
     if not body.use_memory:
         advisor = part(request, "advisor")
-        raw = await call(advisor.suggest(customer.name, bill, today, []))
+        raw = await call(advisor.suggest(customer.name, bill, today, [], lang=body.lang))
         return await call(as_async(reply, raw, [], "groq"))
 
     memory = memory_of(request, owner)
@@ -273,7 +275,7 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
             )
             memories = brief(facts + recalled)
             shop["lessons"] = best_lesson(shop["lessons"], invoice.due_date, today)
-            raw = await advisor.suggest(customer.name, bill, today, memories, analysis, shop_name=body.shop_name, **shop)
+            raw = await advisor.suggest(customer.name, bill, today, memories, analysis, shop_name=body.shop_name, lang=body.lang, **shop)
             result = reply(raw, raw["evidence"] or memories[:6], "reflect+groq")
             result["shop_evidence"] = raw["shop_evidence"]
             result["style_edits"] = len(shop["style"])
@@ -282,7 +284,7 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
             return result
         except Exception:
             log.exception("reflect with Groq failed, asking reflect alone")
-    raw, evidence = await call(memory.recommend(customer, bill, today))
+    raw, evidence = await call(memory.recommend(customer, bill, today, body.lang))
     return await call(as_async(reply, raw, evidence, "reflect"))
 
 
@@ -368,7 +370,7 @@ async def learned(body: LearnedIn, request: Request, owner: Owner):
 
 @app.post("/api/ask")
 async def ask(body: AskIn, request: Request, owner: Owner):
-    return {"answer": await call(memory_of(request, owner).reflect(body.customer, body.question))}
+    return {"answer": await call(memory_of(request, owner).reflect(body.customer, body.question, body.lang))}
 
 
 # After `npm run build`, this one server also serves the website.

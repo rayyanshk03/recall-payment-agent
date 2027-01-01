@@ -5,6 +5,7 @@
 //        type: 'payment', promise: { date: '2025-04-21' } }
 
 // ── Amount parsing ───────────────────────────────────────────────────
+import { t } from './i18n.js'
 const WORDS = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
   eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
@@ -149,7 +150,7 @@ export const speechSupported = !!SpeechRecognition
 
 export function listen(onResult, onError, lang = 'en-IN') {
   if (!SpeechRecognition) {
-    onError('Speech recognition is not supported in this browser.')
+    onError(t('Speech recognition is not supported in this browser.'))
     return () => {}
   }
 
@@ -166,11 +167,11 @@ export function listen(onResult, onError, lang = 'en-IN') {
 
   recognition.onerror = (event) => {
     const msgs = {
-      'not-allowed': 'Microphone access denied. Please allow mic access.',
-      'no-speech': 'No speech detected. Try again.',
-      'network': 'Network error. Speech recognition needs internet.',
+      'not-allowed': t('Microphone access denied. Please allow mic access.'),
+      'no-speech': t('No speech detected. Try again.'),
+      'network': t('Network error. Speech recognition needs internet.'),
     }
-    onError(msgs[event.error] || `Speech error: ${event.error}`)
+    onError(msgs[event.error] || t('Speech error: {error}', { error: event.error }))
   }
 
   recognition.onend = () => {} // handled by component

@@ -1,5 +1,6 @@
 // A dial from hawa (hot air) to pakka, with the promise translated underneath.
 import { GRACE, means, pakka } from './pakka.js'
+import { t } from './i18n.js'
 
 export default function PakkaMeter({ customer, today }) {
   const meter = pakka(customer, today)
@@ -7,14 +8,14 @@ export default function PakkaMeter({ customer, today }) {
     return (
       <section className="pakka new">
         <div>
-          <h3>Pakka Meter: too early to say</h3>
-          <p>No day {customer.name.split(' ')[0]} promised has passed yet. The meter starts with the first one.</p>
+          <h3>{t('Pakka Meter: too early to say')}</h3>
+          <p>{t('No day {name} promised has passed yet. The meter starts with the first one.', { name: customer.name.split(' ')[0] })}</p>
         </div>
       </section>
     )
   return (
     <section className="pakka">
-      <svg viewBox="0 0 220 128" role="img" aria-label={`Pakka Meter: ${meter.word}, ${meter.score} out of 100`}>
+      <svg viewBox="0 0 220 128" role="img" aria-label={t('Pakka Meter: {word}, {score} out of 100', { word: t(meter.word), score: meter.score })}>
         <path className="hawa" d="M20 112 A90 90 0 0 1 61 36" />
         <path className="kaccha" d="M69 31 A90 90 0 0 1 151 31" />
         <path className="solid" d="M159 36 A90 90 0 0 1 200 112" />
@@ -22,10 +23,10 @@ export default function PakkaMeter({ customer, today }) {
         <circle cx="110" cy="112" r="12" />
       </svg>
       <div aria-live="polite">
-        <small>Pakka Meter</small>
-        <h3>{meter.word}</h3>
+        <small>{t('Pakka Meter')}</small>
+        <h3>{t(meter.word)}</h3>
         <p>{means(customer, today)}</p>
-        <small>{meter.score}%: the share of the money that came within {GRACE} days, before a new promise was needed. Averaged over {meter.count} {meter.count === 1 ? 'promise' : 'promises'}.</small>
+        <small>{t(meter.count === 1 ? '{score}%: the share of the money that came within {days} days, before a new promise was needed. Averaged over {n} promise.' : '{score}%: the share of the money that came within {days} days, before a new promise was needed. Averaged over {n} promises.', { score: meter.score, days: GRACE, n: meter.count })}</small>
       </div>
     </section>
   )

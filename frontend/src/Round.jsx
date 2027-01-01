@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Check, Play } from 'lucide-react'
-import { formatDate, openInvoice, rupees } from './advice.js'
+import { approachOf, callScript, formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
 import { entry } from './pay.js'
 import { usePayLink } from './PayLink.jsx'
@@ -10,6 +10,7 @@ import { tidyPhone, whatsapp } from './people.js'
 import { owedLabel, planRound } from './round.js'
 import { adviseWithShop } from './lessons.js'
 import { fromShop, isOverdue, today } from './store.js'
+import { lang, t } from './i18n.js'
 
 const ACTIONS = {
   send: { label: 'Message' },
@@ -23,13 +24,13 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function draft(customer, customers, live) {
   if (live) {
     try {
-      const advice = await post('advice', { customer, today, use_memory: true, ...fromShop() }, 120000)
+      const advice = await post('advice', { customer, today, use_memory: true, lang, ...fromShop() }, 120000)
       return { ...advice, source: advice.source === 'reflect' ? 'Hindsight' : 'Hindsight + Groq' }
     } catch {
       /* fall through to the rules */
     }
   }
-  return { ...adviseWithShop(customer, customers, today), source: 'Fixed rules' }
+  return { ...adviseWithShop(customer, customers, today), source: t('Fixed rules') }
 }
 
 export default function Round({ customers, backend, round, setRound, onRecord, onEdit, onOpen }) {
@@ -69,8 +70,8 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
     const { customer, advice, decision } = item
     const call = decision.action === 'call'
     if (!call) onEdit(advice.message, text)
-    const said = text.replace(/^Call script: "(.*)"$/, '$1')
-    onRecord(customer.id, { date: today, type: 'message', invoice_id: openInvoice(customer).id, text: entry(`${call ? 'Called' : 'Sent'}: ${said}`, extra), strategy: (advice.strategy ?? advice.title).slice(0, 60) })
+    const said = callScript(text) ?? text
+    onRecord(customer.id, { date: today, type: 'message', invoice_id: openInvoice(customer).id, text: entry(`${call ? 'Called' : 'Sent'}: ${said}`, extra), strategy: approachOf(advice) })
     setRound((r) => ({ ...r, items: r.items.map((i) => (i.customer.id === customer.id ? { ...i, done: true } : i)) }))
   }
 
@@ -83,8 +84,8 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
     <>
       <header className="title">
         <div>
-          <h2>Daily round</h2>
-          <p className="muted">Recall goes through every open bill, decides what to do, and writes the message. You say yes or no.</p>
+          <h2>{t('Daily round')}</h2>
+          <p className="muted">{t('Recall goes through every open bill, decides what to do, and writes the message. You say yes or no.')}</p>
         </div>
       </header>
 
@@ -92,37 +93,37 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
         <div className="round-copy" aria-live="polite">
           {current ? (
             <motion.div key={current.id} initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.25 }}>
-              <span>Remembering</span>
+              <span>{t('Remembering')}</span>
               <strong>{current.name}</strong>
-              <p>{current.events.length} past interactions, {owedLabel(current)} open</p>
+              <p>{t('{n} past interactions, {amount} open', { n: current.events.length, amount: owedLabel(current) })}</p>
             </motion.div>
           ) : finished ? (
             <div>
-              <strong>{overdue} reminders became {of('send').length} messages</strong>
-              <p>A reminder app would text all {overdue} overdue customers the same line.</p>
-              <button className="secondary" onClick={start}>Run it again</button>
+              <strong>{t('{a} reminders became {b} messages', { a: overdue, b: of('send').length })}</strong>
+              <p>{t('A reminder app would text all {n} overdue customers the same line.', { n: overdue })}</p>
+              <button className="secondary" onClick={start}>{t('Run it again')}</button>
             </div>
           ) : (
             <div>
-              <strong>{planRound(customers, today).length} open bills to think about</strong>
-              <button className="go" onClick={start}><Play size={20} /> Start today’s round</button>
+              <strong>{t('{n} open bills to think about', { n: planRound(customers, today).length })}</strong>
+              <button className="go" onClick={start}><Play size={20} />{' '}{t('Start today’s round')}</button>
             </div>
           )}
         </div>
-        {current && <div className="round-track" role="progressbar" aria-label="Bills decided" aria-valuemin={0} aria-valuemax={round?.total ?? 0} aria-valuenow={items.length}><i style={{ width: `${round ? (items.length / round.total) * 100 : 0}%` }} /></div>}
+        {current && <div className="round-track" role="progressbar" aria-label={t('Bills decided')} aria-valuemin={0} aria-valuemax={round?.total ?? 0} aria-valuenow={items.length}><i style={{ width: `${round ? (items.length / round.total) * 100 : 0}%` }} /></div>}
       </section>
 
       {finished && (
         <>
-          <div className="lane-tabs" role="tablist" aria-label="What to do">
+          <div className="lane-tabs" role="tablist" aria-label={t('What to do')}>
             {Object.entries(ACTIONS).map(([action, { label }]) => (
               <button key={action} role="tab" aria-selected={lane === action} className={`${action}${lane === action ? ' on' : ''}`} onClick={() => setLane(action)}>
-                <b>{of(action).length}</b>{label}
+                <b>{of(action).length}</b>{t(label)}
               </button>
             ))}
           </div>
           <div className="lane" key={lane} role="tabpanel">
-            {of(lane).length === 0 && <p className="muted">Nobody here today.</p>}
+            {of(lane).length === 0 && <p className="muted">{t('Nobody here today.')}</p>}
             {of(lane).map((item) => <Card key={item.customer.id} item={item} onApprove={(text, extra) => approve(item, text, extra)} onOpen={() => onOpen(item.customer.id)} />)}
           </div>
         </>
@@ -144,22 +145,22 @@ function Card({ item, onApprove, onOpen }) {
       </button>
       <div>
         <h3>{advice?.title ?? decision.reason}</h3>
-        {advice && (done || decision.action === 'call' ? <blockquote>{text}</blockquote> : <textarea className="draft" value={text} maxLength="480" onChange={(e) => setText(e.target.value)} aria-label={`Message to ${customer.name}`} />)}
+        {advice && (done || decision.action === 'call' ? <blockquote>{text}</blockquote> : <textarea className="draft" value={text} maxLength="480" onChange={(e) => setText(e.target.value)} aria-label={t('Message to {name}', { name: customer.name })} />)}
         {advice && !done && decision.action !== 'call' && pay.row}
         {advice && <p>{advice.reason}</p>}
         {decision.because && !advice && <p>{formatDate(decision.because.date)}: {decision.because.text}</p>}
-        {decision.until && <p className="until">Next look: {formatDate(decision.until)}</p>}
+        {decision.until && <p className="until">{t('Next look: {date}', { date: formatDate(decision.until) })}</p>}
       {advice && (done ? (
-        <p className="approved"><Check size={16} /> {decision.action === 'call' ? 'Call recorded' : 'Recorded as sent'}. Recall will learn from what happens next.</p>
+        <p className="approved"><Check size={16} /> {t(decision.action === 'call' ? 'Call recorded. Recall will learn from what happens next.' : 'Recorded as sent. Recall will learn from what happens next.')}</p>
       ) : decision.action === 'call' ? (
         <div className="lane-actions">
-          {phone && <a className="secondary" href={`tel:${tidyPhone(customer.phone)}`}>Dial</a>}
-          <button className="primary" onClick={() => onApprove(text)}>I called</button>
+          {phone && <a className="secondary" href={`tel:${tidyPhone(customer.phone)}`}>{t('Dial')}</a>}
+          <button className="primary" onClick={() => onApprove(text)}>{t('I called')}</button>
         </div>
       ) : (
         <div className="lane-actions">
-          <a className="primary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(pay.add(text))}`} target="_blank" rel="noreferrer" onClick={() => onApprove(text, pay.note)}>Approve in WhatsApp</a>
-          <small>{advice.style_edits ? `In your style, from ${advice.style_edits} ${advice.style_edits === 1 ? 'edit' : 'edits'}` : advice.source}</small>
+          <a className="primary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(pay.add(text))}`} target="_blank" rel="noreferrer" onClick={() => onApprove(text, pay.note)}>{t('Approve in WhatsApp')}</a>
+          <small>{advice.style_edits ? t(advice.style_edits === 1 ? 'In your style, from {n} edit' : 'In your style, from {n} edits', { n: advice.style_edits }) : advice.source}</small>
         </div>
       ))}
       </div>

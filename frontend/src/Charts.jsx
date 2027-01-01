@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { rupees } from './advice.js'
 import { missedCount, owed } from './store.js'
+import { t } from './i18n.js'
 
 const RAMP = ['var(--ramp1)', 'var(--ramp2)', 'var(--ramp3)'] // light to dark: the later, the darker
 
@@ -10,7 +11,7 @@ export function Donut({ data }) {
   const R = 64
   const C = 2 * Math.PI * R
   let start = 0
-  const shown = hover === null ? ['Overdue', total] : data[hover]
+  const shown = hover === null ? [t('Overdue'), total] : data[hover]
 
   return (
     <div className="donut">
@@ -50,12 +51,12 @@ export function Columns({ customers, onOpen }) {
   return (
     <>
       <div className="legend">
-        <span><i className="kept" /> No missed promise</span>
-        <span><i className="missed" /> Missed a promise</span>
+        <span><i className="kept" />{' '}{t('No missed promise')}</span>
+        <span><i className="missed" />{' '}{t('Missed a promise')}</span>
       </div>
       <div className="columns">
         {rows.map((c, i) => (
-          <button key={c.id} onClick={() => onOpen(c.id)} title={`${c.business}: ${rupees(owed(c))}, ${missedCount(c)} missed`}>
+          <button key={c.id} onClick={() => onOpen(c.id)} title={t('{shop}: {amount}, {n} missed', { shop: c.business, amount: rupees(owed(c)), n: missedCount(c) })}>
             <small>₹{(owed(c) / 1000).toFixed(owed(c) % 1000 ? 1 : 0)}k</small>
             <span><b className={missedCount(c) ? 'missed' : 'kept'} style={{ height: `${(owed(c) / max) * 100}%`, animationDelay: `${0.25 + i * 0.06}s` }} /></span>
             <em>{c.name}</em>

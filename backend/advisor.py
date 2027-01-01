@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from groq import RateLimitError
 
-from recommend import broken_days, draft_problem, names_a_day, problem
+from recommend import broken_days, draft_problem, hindi_greeting, in_hindi, names_a_day, problem
 
 log = logging.getLogger("recall")
 
@@ -43,6 +43,21 @@ Never offer a discount in the message; if one worked before, mention it in "reas
 The title, message and reason must agree. The reason names the past events you relied on
 in plain words with dates, never by memory number: the owner cannot see the numbers.
 Write dates in the message like 25 November. "follow_up_date" is within 7 days."""
+
+
+ENGLISH_ONLY = "Title and reason stay in English."
+# For an owner who reads Hindi. "approach" stays in English, because results are counted by it.
+IN_HINDI = """The owner reads Hindi. Write "title" and "reason" in simple spoken Hindi, in Devanagari script, with
+the everyday words of a small shop: पैसा, बिल, वादा, बाकी, किस्त, मैसेज. Never use office words such as भुगतान, राशि, शेष,
+प्रस्ताव, इनवॉइस or इंस्टालमेंट. The title says what to do, for example "दो किस्तों में माँगें".
+Never say that anything was sent or is attached.
+Write "message" in simple polite Hindi in Devanagari too, unless there are owner edits: then use the language
+of their "Sent instead" text. Keep names and bill numbers as they are, and write amounts like ₹5,000.
+"approach" stays in English. Write dates like 25 नवंबर."""
+
+
+def system_for(lang):
+    return SYSTEM.replace(ENGLISH_ONLY, IN_HINDI) if lang == "hi" else SYSTEM
 
 
 READ_CHAT = """You read a WhatsApp chat between a shop owner in India and a customer who buys on credit.
@@ -206,7 +221,7 @@ class Advisor:
                 if attempt == 2:
                     raise
 
-    async def suggest(self, name, bill, today, memories, analysis="", lessons=(), style=(), shop_name=""):
+    async def suggest(self, name, bill, today, memories, analysis="", lessons=(), style=(), shop_name="", lang="en"):
         history = "\n".join(f"{n}. {text}" for n, text in enumerate(memories, 1))
         prompt = f"Today: {today}\nCustomer: {name}\n{bill}\nAnalysis of the history:\n{analysis or 'None.'}\nMemories:\n{history or 'None.'}"
         if shop_name:
@@ -220,12 +235,18 @@ class Advisor:
         for attempt in (1, 2):
             try:
                 fix = f"\nYour last answer was rejected: {fault}" if fault else ""
-                reply = await self.ask(SYSTEM, prompt + fix, 0.3)
+                reply = await self.ask(system_for(lang), prompt + fix, 0.3)
                 advice = {key: reply[key] for key in ("title", "message", "reason")}
                 advice.update(amount=reply.get("amount"), follow_up_date=reply.get("follow_up_date"))
                 if not all(str(advice[k]).strip() for k in ("title", "message", "reason")):
                     raise ValueError("empty field")
                 if fault := draft_problem(str(advice["message"]), today):
+                    raise ValueError(fault)
+                if lang == "hi" and not style:
+                    advice["message"] = hindi_greeting(str(advice["message"]))
+                # An owner's own edits decide the language of the message, never of the title and reason.
+                if lang == "hi" and not all(in_hindi(str(advice[k])) for k in ("title", "reason") + (() if style else ("message",))):
+                    fault = "Write it in Hindi, in Devanagari letters (नमस्ते), not in English letters."
                     raise ValueError(fault)
                 # Evidence is the recalled text itself, never the model's retelling.
                 advice["evidence"] = pick(memories, reply.get("used"))

@@ -6,6 +6,8 @@ import { formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
 import { newCustomer, shop, today } from './store.js'
 import { MOST_LINES, alreadySaved, guessCustomer, matchKnown, mergeChat, parseChat, readByRules, sampleChat, withMissed } from './whatsapp.js'
+import { t } from './i18n.js'
+import { Say } from './Say.jsx'
 
 const KINDS = { promise: 'Promise', broken_promise: 'Missed', payment: 'Payment', reply: 'Reason', message: 'You asked' }
 
@@ -13,19 +15,19 @@ const KINDS = { promise: 'Promise', broken_promise: 'Missed', payment: 'Payment'
 export async function readLines(lines, ai) {
   if (ai) {
     try {
-      return { events: (await post('chat', { today, lines }, 90000)).events, by: 'Read by Groq' }
+      return { events: (await post('chat', { today, lines }, 90000)).events, by: t('Read by Groq') }
     } catch {
       /* fall through to the phrase list */
     }
   }
-  return { events: readByRules(lines), by: ai ? 'The AI did not answer, so this used a fixed phrase list' : 'Read with a fixed phrase list, not AI' }
+  return { events: readByRules(lines), by: t(ai ? 'The AI did not answer, so this used a fixed phrase list' : 'Read with a fixed phrase list, not AI') }
 }
 
 const meaning = (e) =>
   e.type === 'payment' ? rupees(e.amount)
-    : e.type === 'promise' ? (e.promise_date ? `Pays by ${formatDate(e.promise_date)}` : 'No day given')
-      : e.type === 'message' ? e.strategy ?? ''
-        : e.derived ? 'Worked out from the dates' : ''
+    : e.type === 'promise' ? (e.promise_date ? t('Pays by {date}', { date: formatDate(e.promise_date) }) : t('No day given'))
+      : e.type === 'message' ? t(e.strategy ?? '')
+        : e.derived ? t('Worked out from the dates') : ''
 
 export default function Import({ customers, backend, onSave }) {
   const [raw, setRaw] = useState('')
@@ -46,7 +48,7 @@ export default function Import({ customers, backend, onSave }) {
     setFound(null)
   }
   const read = async () => {
-    setBusy('Reading the chat…')
+    setBusy(t('Reading the chat…'))
     const lines = chat.slice(-MOST_LINES).map((l) => ({ date: l.date, sender: l.sender === sender ? 'customer' : 'owner', text: l.text }))
     const { events, by } = await readLines(lines, backend.ai)
     const all = withMissed(events, today).filter((e) => !alreadySaved(known, e))
@@ -66,20 +68,20 @@ export default function Import({ customers, backend, onSave }) {
     const paid = kept.reduce((sum, x) => sum + (x.type === 'payment' ? x.amount : 0), 0)
     // The owner types what is still owed today, so payments in the chat are added back before they are taken off.
     const customer = known ?? newCustomer({ name: sender, business: f.business.trim() || sender, phone: '', amount: Number(f.owed) + paid, dueDate: f.dueDate })
-    setBusy(backend.memory ? 'Saving to Hindsight…' : 'Saving…')
+    setBusy(backend.memory ? t('Saving to Hindsight…') : t('Saving…'))
     await onSave(mergeChat(customer, kept))
   }
 
   if (!chat.length)
     return (
       <section className="drop">
-        <h3>Paste a WhatsApp chat</h3>
-        <p>In WhatsApp, open the chat, choose Export chat, then Without media. Recall finds the promises, payments and reasons.</p>
-        <textarea rows="5" value={raw} onChange={(e) => load(e.target.value)} aria-label="WhatsApp chat" placeholder="12/12/26, 7:45 pm - Sanjay: Friday pakka bhai" />
-        {raw.trim() && <p role="alert">This does not look like an exported chat. Each message should start with its date and time.</p>}
+        <h3>{t('Paste a WhatsApp chat')}</h3>
+        <p>{t('In WhatsApp, open the chat, choose Export chat, then Without media. Recall finds the promises, payments and reasons.')}</p>
+        <textarea rows="5" value={raw} onChange={(e) => load(e.target.value)} aria-label={t('WhatsApp chat')} placeholder={t('12/12/26, 7:45 pm - Sanjay: Friday pakka bhai')} />
+        {raw.trim() && <p role="alert">{t('This does not look like an exported chat. Each message should start with its date and time.')}</p>}
         <div className="actions">
-          <label className="primary"><Upload size={18} /> Choose file<input type="file" accept=".txt,text/plain" onChange={async (e) => { const file = e.target.files?.[0]; if (file) load(await file.text(), file.name) }} /></label>
-          <button className="secondary" onClick={() => load(sampleChat(today))}>Try a sample chat</button>
+          <label className="primary"><Upload size={18} />{' '}{t('Choose file')}<input type="file" accept=".txt,text/plain" onChange={async (e) => { const file = e.target.files?.[0]; if (file) load(await file.text(), file.name) }} /></label>
+          <button className="secondary" onClick={() => load(sampleChat(today))}>{t('Try a sample chat')}</button>
         </div>
       </section>
     )
@@ -89,10 +91,14 @@ export default function Import({ customers, backend, onSave }) {
       <div className="chat-who">
         <div>
           <h3>{sender}</h3>
-          <p>{chat.length} messages{chat.length > MOST_LINES && `. Recall reads the newest ${MOST_LINES}`}. {known ? `Already in your ledger, owes ${openInvoice(known) ? rupees(known.invoices.reduce((s, i) => s + i.amount - i.paid, 0)) : 'nothing'}.` : 'New customer.'}</p>
+          <p>{[
+            t('{n} messages.', { n: chat.length }),
+            chat.length > MOST_LINES && t('Recall reads the newest {n}.', { n: MOST_LINES }),
+            !known ? t('New customer.') : openInvoice(known) ? t('Already in your ledger, owes {amount}.', { amount: rupees(known.invoices.reduce((s, i) => s + i.amount - i.paid, 0)) }) : t('Already in your ledger, owes nothing.'),
+          ].filter(Boolean).join(' ')}</p>
         </div>
         {senders.length > 1 && (
-          <label>Who owes you money?
+          <label>{t('Who owes you money?')}
             <select value={sender} onChange={(e) => { setWho(e.target.value); setFound(null) }}>{senders.map((s) => <option key={s}>{s}</option>)}</select>
           </label>
         )}
@@ -100,22 +106,22 @@ export default function Import({ customers, backend, onSave }) {
 
       {!found && (
         <div className="actions">
-          <button type="button" className="primary" onClick={read} disabled={!!busy}>{busy || 'Read this chat'}</button>
-          <button type="button" className="secondary" onClick={() => load('')} disabled={!!busy}>Use another chat</button>
-          <small>{backend.ai ? 'The messages go to Groq to be read. Nothing is saved until you confirm.' : 'Nothing is saved until you confirm.'}</small>
+          <button type="button" className="primary" onClick={read} disabled={!!busy}>{busy || t('Read this chat')}</button>
+          <button type="button" className="secondary" onClick={() => load('')} disabled={!!busy}>{t('Use another chat')}</button>
+          <small>{backend.ai ? t('The messages go to Groq to be read. Nothing is saved until you confirm.') : t('Nothing is saved until you confirm.')}</small>
         </div>
       )}
 
       {found && (
         <>
-          <p className="found-count" role="status"><strong>{found.events.length}</strong> {found.events.length === 1 ? 'thing' : 'things'} worth remembering <small>{found.by}</small></p>
+          <p className="found-count" role="status"><Say text={found.events.length === 1 ? '{n} thing worth remembering' : '{n} things worth remembering'} n={<strong>{found.events.length}</strong>} /> <small>{found.by}</small></p>
           <ul className="found">
             {found.events.map((e, i) => (
               <motion.li key={i} className={`${e.type}${found.skipped.has(i) ? ' off' : ''}`} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: Math.min(i, 12) * 0.07, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
                 <label>
                   <input type="checkbox" checked={!found.skipped.has(i)} onChange={() => toggle(i)} />
                   <time>{formatDate(e.date)}</time>
-                  <b>{KINDS[e.type]}</b>
+                  <b>{t(KINDS[e.type])}</b>
                   <span>{e.text}</span>
                   <em>{meaning(e)}</em>
                 </label>
@@ -124,15 +130,15 @@ export default function Import({ customers, backend, onSave }) {
           </ul>
           {!known && (
             <div className="chat-bill">
-              <label>Shop name<input name="business" placeholder={sender} maxLength="120" /></label>
-              <label>Still owed today (₹)<input name="owed" type="number" min="1" required /></label>
-              <label>Bill due date<input name="dueDate" type="date" required /></label>
+              <label>{t('Shop name')}<input name="business" placeholder={sender} maxLength="120" /></label>
+              <label>{t('Still owed today (₹)')}<input name="owed" type="number" min="1" required /></label>
+              <label>{t('Bill due date')}<input name="dueDate" type="date" required /></label>
             </div>
           )}
-          {known && kept.some((e) => e.type === 'payment') && <p>Ticked payments come off the bill. Untick any you have already taken off.</p>}
+          {known && kept.some((e) => e.type === 'payment') && <p>{t('Ticked payments come off the bill. Untick any you have already taken off.')}</p>}
           <div className="actions">
-            <button className="primary" disabled={!!busy || (known && kept.length === 0)}>{busy || (kept.length ? `Remember ${kept.length}` : 'Add customer')}</button>
-            <button type="button" className="secondary" onClick={() => load('')} disabled={!!busy}>Start again</button>
+            <button className="primary" disabled={!!busy || (known && kept.length === 0)}>{busy || (kept.length ? t('Remember {n}', { n: kept.length }) : t('Add customer'))}</button>
+            <button type="button" className="secondary" onClick={() => load('')} disabled={!!busy}>{t('Start again')}</button>
           </div>
         </>
       )}

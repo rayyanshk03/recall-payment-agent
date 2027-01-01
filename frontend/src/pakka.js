@@ -1,6 +1,7 @@
 // The Pakka Meter: what a customer's promise has been worth so far. Counted from their own records.
 import { balance, formatDate, openInvoice, rupees } from './advice.js'
 import { promiseState } from './promises.js'
+import { t } from './i18n.js'
 
 const DAY = 86400000
 export const GRACE = 7 // days after the promised day that still count
@@ -53,8 +54,7 @@ export function pakka(customer, today) {
   }
 }
 
-const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`
-const share = (part) => (part >= 0.95 ? 'all of it' : part >= 0.45 && part <= 0.55 ? 'half of it' : `about ${Math.round(part * 100)}% of it`)
+const share = (part) => (part >= 0.95 ? t('all of it') : part >= 0.45 && part <= 0.55 ? t('half of it') : t('about {n}% of it', { n: Math.round(part * 100) }))
 
 // The promise still ahead, and what it is likely to bring. Null when nothing is promised.
 export function expected(customer, today) {
@@ -75,16 +75,19 @@ export function means(customer, today) {
   if (!meter) return null
   const next = expected(customer, today)
   if (meter.part === null)
-    return `${meter.count === 1 ? 'The only day' : `All ${meter.count} days`} ${name} promised went by with no money.${next ? ` Do not count on ${formatDate(next.promise.promise_date)}.` : ''}`
-  const often = meter.followed < meter.count ? `${meter.followed} of ${meter.count} promises brought money. ` : ''
-  if (next && often)
-    return `${often}If this one does, expect ${rupees(next.amount)} around ${formatDate(next.date)}, not ${rupees(next.owed)} on ${formatDate(next.promise.promise_date)}.`
-  if (next)
+    return t(meter.count === 1 ? 'The only day {name} promised went by with no money.' : 'All {n} days {name} promised went by with no money.', { n: meter.count, name })
+      + (next ? ' ' + t('Do not count on {date}.', { date: formatDate(next.promise.promise_date) }) : '')
+  const often = meter.followed < meter.count ? t('{a} of {b} promises brought money.', { a: meter.followed, b: meter.count }) + ' ' : ''
+  if (next) {
+    const words = { name, amount: rupees(next.amount), date: formatDate(next.date), owed: rupees(next.owed), day: formatDate(next.promise.promise_date) }
+    if (often) return often + t('If this one does, expect {amount} around {date}, not {owed} on {day}.', words)
     return next.amount === next.owed && next.date === next.promise.promise_date
-      ? `${name} has paid in full on the promised day before. Expect ${rupees(next.amount)} on ${formatDate(next.date)}.`
-      : `Expect ${rupees(next.amount)} around ${formatDate(next.date)}, not ${rupees(next.owed)} on ${formatDate(next.promise.promise_date)}.`
-  const usual = `${meter.late ? `about ${days(meter.late)} late` : 'on the day'}, and it is ${share(meter.part)}.`
-  return often ? `${often}When it comes, it is ${usual.replace(', and it is', ' and')}` : `When ${name} names a day, money comes ${usual}`
+      ? t('{name} has paid in full on the promised day before. Expect {amount} on {date}.', words)
+      : t('Expect {amount} around {date}, not {owed} on {day}.', words)
+  }
+  const when = meter.late ? t(meter.late === 1 ? 'about {n} day late' : 'about {n} days late', { n: meter.late }) : t('on the day')
+  const usual = { name, when, what: share(meter.part) }
+  return often ? often + t('When it comes, it is {when} and {what}.', usual) : t('When {name} names a day, money comes {when}, and it is {what}.', usual)
 }
 
 // For the shop: what is promised next, and how much of it has a record behind it.

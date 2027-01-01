@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Footprints, Hourglass, Zap, TrendingUp, Clock, FileText } from 'lucide-react'
-import { advise, balance, formatDate, openInvoice, rupees } from './advice.js'
+import { advise, approachOf, balance, formatDate, openInvoice, rupees } from './advice.js'
 import { decide } from './round.js'
 import { fromShop, today } from './store.js'
-import { adviseWithShop } from './lessons.js'
+import { adviseWithShop, lessonText } from './lessons.js'
 import Reply from './Reply.jsx'
 import { post } from './api.js'
 import { entry } from './pay.js'
@@ -18,6 +18,8 @@ import PromiseTracker from './PromiseTracker.jsx'
 import ConflictBanner from './ConflictBanner.jsx'
 import EditCustomer from './EditCustomer.jsx'
 import { Bills, Records, Timeline } from './Profile.jsx'
+import { LOCALE, hindi, lang, t } from './i18n.js'
+import { Say } from './Say.jsx'
 
 const TABS = [
   { id: 'action', label: 'Action', icon: Zap },
@@ -34,8 +36,8 @@ function PlanNote({ decision }) {
     <section className={'plan-note ' + decision.action}>
       {wait ? <Hourglass size={30} /> : <Footprints size={30} />}
       <div>
-        <strong>{wait ? `Leave alone until ${formatDate(decision.until)}` : 'Go in person'}</strong>
-        <p>{decision.reason} {wait ? 'The suggestion below is for after that.' : 'The message below is a fallback.'}</p>
+        <strong>{wait ? t('Leave alone until {date}', { date: formatDate(decision.until) }) : t('Go in person')}</strong>
+        <p>{decision.reason} {wait ? t('The suggestion below is for after that.') : t('The message below is a fallback.')}</p>
       </div>
     </section>
   )
@@ -50,8 +52,8 @@ function Manage({ onEdit, onRemove }) {
   return (
     <>
       <div className="actions">
-        <button className="primary" onClick={onEdit} disabled={state === 'busy'}>Edit details</button>
-        <button className="secondary remove" onClick={remove} disabled={state === 'busy'}>{state === 'busy' ? 'Deleting…' : 'Delete customer'}</button>
+        <button className="primary" onClick={onEdit} disabled={state === 'busy'}>{t('Edit details')}</button>
+        <button className="secondary remove" onClick={remove} disabled={state === 'busy'}>{state === 'busy' ? t('Deleting…') : t('Delete customer')}</button>
       </div>
       {state && state !== 'busy' && <p role="alert">{state}</p>}
     </>
@@ -69,16 +71,16 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
       {/* ── Header ─────────────────────────────────────── */}
       <div className="cust-header">
         <div className="cust-header-left">
-          <span className="mono">Customer · {customer.name}</span>
+          <span className="mono">{t('Customer')} · {customer.name}</span>
           <h2>{customer.business}</h2>
           <p className="muted">
-            {invoice ? `${invoice.id} · ${rupees(balance(invoice))} · due ${formatDate(invoice.due_date)}` : 'Fully paid'}
+            {invoice ? t('{bill} · {amount} · due {date}', { bill: invoice.id, amount: rupees(balance(invoice)), date: formatDate(invoice.due_date) }) : t('Fully paid')}
           </p>
         </div>
-        <div className="segment" role="group" aria-label="Memory">
+        <div className="segment" role="group" aria-label={t('Memory')}>
           {[false, true].map((on) => (
             <button key={String(on)} className={memory === on ? 'on' : ''} aria-pressed={memory === on} onClick={() => setMemory(on)}>
-              {on ? 'With memory' : 'Without memory'}
+              {on ? t('With memory') : t('Without memory')}
             </button>
           ))}
         </div>
@@ -97,7 +99,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
             onClick={() => setTab(id)}
           >
             <Icon size={15} />
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -108,7 +110,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
         {tab === 'action' && (
           <>
             {memory && <PlanNote decision={decide(customer, today)} />}
-            {invoice && !advice && <section className="panel muted">Recall is thinking…</section>}
+            {invoice && !advice && <section className="panel muted">{t('Recall is thinking…')}</section>}
             {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} customer={customer} phone={customer.phone} />}
             {invoice && <Reply customer={customer} invoiceId={invoice.id} onAdd={onAdd} onDetails={(set) => onChange(customer.id, set)} ai={backend.ai} />}
             {backend.memory && <Ask key={customer.id} customer={customer} />}
@@ -139,62 +141,62 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
         {tab === 'details' && !editing && (
           <>
             <section className="panel">
-              <h3>Customer info</h3>
+              <h3>{t('Customer info')}</h3>
               <div className="cust-info-grid">
                 <div className="cust-info-row">
-                  <small>Name</small>
+                  <small>{t('Name')}</small>
                   <span>{customer.name}</span>
                 </div>
                 <div className="cust-info-row">
-                  <small>Business</small>
+                  <small>{t('Business')}</small>
                   <span>{customer.business}</span>
                 </div>
                 {customer.phone && (
                   <div className="cust-info-row">
-                    <small>Phone</small>
+                    <small>{t('Phone')}</small>
                     <span>{customer.phone}</span>
                   </div>
                 )}
                 {customer.city && (
                   <div className="cust-info-row">
-                    <small>City</small>
+                    <small>{t('City')}</small>
                     <span>{customer.city}</span>
                   </div>
                 )}
                 {customer.segment && (
                   <div className="cust-info-row">
-                    <small>Segment</small>
+                    <small>{t('Segment')}</small>
                     <span>{customer.segment}</span>
                   </div>
                 )}
                 {customer.since && (
                   <div className="cust-info-row">
-                    <small>Customer since</small>
-                    <span>{new Date(customer.since + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>
+                    <small>{t('Customer since')}</small>
+                    <span>{new Date(customer.since + '-01').toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' })}</span>
                   </div>
                 )}
                 {invoice && (
                   <>
                     <div className="cust-info-row">
-                      <small>Invoice</small>
+                      <small>{t('Invoice')}</small>
                       <span>{invoice.id}</span>
                     </div>
                     <div className="cust-info-row">
-                      <small>Balance</small>
+                      <small>{t('Balance')}</small>
                       <span>{rupees(balance(invoice))}</span>
                     </div>
                     <div className="cust-info-row">
-                      <small>Due date</small>
+                      <small>{t('Due date')}</small>
                       <span>{formatDate(invoice.due_date)}</span>
                     </div>
                     <div className="cust-info-row">
-                      <small>Original amount</small>
+                      <small>{t('Original amount')}</small>
                       <span>{rupees(invoice.amount)}</span>
                     </div>
                   </>
                 )}
                 <div className="cust-info-row">
-                  <small>Total events</small>
+                  <small>{t('Total events')}</small>
                   <span>{customer.events.length}</span>
                 </div>
               </div>
@@ -215,23 +217,29 @@ const tidy = (memory) => {
   return { text, date }
 }
 
+// The server says in English how much it knew.
+const basisText = (basis) => {
+  const n = /^(\d+) payment or missed-promise records?$/.exec(basis)?.[1]
+  return hindi && n ? t('{n} payment or missed-promise records', { n }) : t(basis ?? '')
+}
+
 // Asks the backend for a suggestion. Falls back to fixed rules, and says so.
 function useAdvice(customer, customers, memory, backend, synced) {
   const live = memory ? backend.memory : backend.ai
   const key = JSON.stringify([customer, memory, synced])
   const [result, setResult] = useState({})
-  const rules = () => ({ advice: memory ? adviseWithShop(customer, customers, today) : advise(customer, today, false), source: 'Offline preview: fixed rules, not AI' })
+  const rules = () => ({ advice: memory ? adviseWithShop(customer, customers, today) : advise(customer, today, false), source: t('Offline preview: fixed rules, not AI') })
 
   useEffect(() => {
     if (!live || !openInvoice(customer)) return
     let current = true
-    post('advice', { customer, today, use_memory: memory, ...(memory && fromShop()) }, 120000).then(
+    post('advice', { customer, today, use_memory: memory, lang, ...(memory && fromShop()) }, 120000).then(
       (a) => current && setResult({
         key,
-        advice: { ...a, evidence: a.evidence.map(tidy), shop_evidence: a.shop_evidence?.map((e) => tidy(e).text) },
-        source: a.source === 'reflect+groq'
+        advice: { ...a, evidence: a.evidence.map(tidy), shop_evidence: a.shop_evidence?.map((e) => lessonText(tidy(e).text)) },
+        source: t(a.source === 'reflect+groq'
           ? 'Hindsight reflect on this history, written by Groq'
-          : a.source === 'reflect' ? "Hindsight reflect on this customer\u2019s history" : 'Written by Groq with no memory',
+          : a.source === 'reflect' ? 'Hindsight reflect on this customer’s history' : 'Written by Groq with no memory'),
       }),
       () => current && setResult({ key, ...rules() }),
     )
@@ -251,50 +259,50 @@ function Advice({ advice, source, memory, customer, invoiceId, phone, onSent, on
 
   const pick = (next) => {
     setTone(next)
-    setText(next === 'Firm' ? `${advice.message.replace(/^Hi /, 'Dear ')} Please confirm by today.` : advice.message)
+    setText(next === 'Firm' ? `${advice.message.replace(/^Hi /, 'Dear ')} ${t('Please confirm by today.')}` : advice.message)
   }
-  const copy = () => navigator.clipboard.writeText(pay.add(text)).then(() => setNote('Copied'), () => setNote('Could not copy'))
+  const copy = () => navigator.clipboard.writeText(pay.add(text)).then(() => setNote(t('Copied')), () => setNote(t('Could not copy')))
   const subject = `${invoiceId}: ${advice.title}`
   const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(pay.add(text))}`
   const sent = () => {
     if (memory) onEdit(advice.message, text)
-    onSent({ date: today, type: 'message', invoice_id: invoiceId, text: entry(`Sent: ${text}`, pay.note), strategy: (advice.strategy ?? advice.title).slice(0, 60) })
-    setNote('Saved to history')
+    onSent({ date: today, type: 'message', invoice_id: invoiceId, text: entry(`Sent: ${text}`, pay.note), strategy: approachOf(advice) })
+    setNote(t('Saved to history'))
   }
   const dismiss = () => {
-    onSent({ date: today, type: 'feedback', invoice_id: invoiceId, text: `Dismissed suggestion: ${advice.title}` })
-    setNote('Dismissed and recorded. Nothing was sent.')
+    onSent({ date: today, type: 'feedback', invoice_id: invoiceId, text: `Dismissed suggestion: ${hindi ? approachOf(advice) : advice.title}` })
+    setNote(t('Dismissed and recorded. Nothing was sent.'))
   }
 
   return (
     <section className={memory ? 'panel advice smart' : 'panel advice'}>
       <div className="title">
         <div>
-          <small className="label">{!memory ? 'Generic reminder' : advice.evidence.length ? "Based on this customer\u2019s history" : advice.shop_evidence?.length ? 'From similar customers in your shop' : 'No history used'}</small>
+          <small className="label">{t(!memory ? 'Generic reminder' : advice.evidence.length ? 'Based on this customer’s history' : advice.shop_evidence?.length ? 'From similar customers in your shop' : 'No history used')}</small>
           <h3>{advice.title}</h3>
         </div>
         <div className="segment small">
-          {['Friendly', 'Firm'].map((t) => (
-            <button key={t} className={tone === t ? 'on' : ''} aria-pressed={tone === t} onClick={() => pick(t)}>
-              {t}
+          {['Friendly', 'Firm'].map((way) => (
+            <button key={way} className={tone === way ? 'on' : ''} aria-pressed={tone === way} onClick={() => pick(way)}>
+              {t(way)}
             </button>
           ))}
         </div>
       </div>
-      <small className="source">{source}{advice.style_edits > 0 && `. In your style, from ${advice.style_edits} ${advice.style_edits === 1 ? 'edit' : 'edits'}`}</small>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows="3" aria-label="Message" />
+      <small className="source">{source}{advice.style_edits > 0 && '. ' + t(advice.style_edits === 1 ? 'In your style, from {n} edit' : 'In your style, from {n} edits', { n: advice.style_edits })}</small>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows="3" aria-label={t('Message')} />
       {pay.row}
       <p className="muted">{advice.reason}</p>
       {advice.confidence && (
         <div className="plan">
-          {advice.amount != null && <span>Ask for <strong>{rupees(advice.amount)}</strong></span>}
-          {advice.follow_up_date && <span>Check again <strong>{formatDate(advice.follow_up_date)}</strong></span>}
-          <span title={advice.basis}>Confidence <strong>{advice.confidence}</strong> · {advice.basis}</span>
+          {advice.amount != null && <span><Say text="Ask for {amount}" amount={<strong>{rupees(advice.amount)}</strong>} /></span>}
+          {advice.follow_up_date && <span><Say text="Check again {date}" date={<strong>{formatDate(advice.follow_up_date)}</strong>} /></span>}
+          <span><Say text="Confidence {level}" level={<strong>{t(advice.confidence)}</strong>} /> · {basisText(advice.basis)}</span>
         </div>
       )}
       {advice.evidence.length > 0 && (
         <div className="evidence">
-          <small className="label">Why Recall knows this · exact past events</small>
+          <small className="label">{t('Why Recall knows this · exact past events')}</small>
           {advice.evidence.map((e, i) => (
             <p key={i}>
               {e.date && <time>{formatDate(e.date)}</time>}
@@ -305,18 +313,18 @@ function Advice({ advice, source, memory, customer, invoiceId, phone, onSent, on
       )}
       {advice.shop_evidence?.length > 0 && (
         <div className="evidence">
-          <small className="label">What works in your shop · no names</small>
+          <small className="label">{t('What works in your shop · no names')}</small>
           {advice.shop_evidence.slice(0, 3).map((e, i) => <p key={i}>{e}</p>)}
         </div>
       )}
       <div className="actions">
-        <button className="primary" onClick={copy}>Copy</button>
+        <button className="primary" onClick={copy}>{t('Copy')}</button>
         <a className="secondary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(pay.add(text))}`} target="_blank" rel="noreferrer">
-          Open in WhatsApp
+          {t('Open in WhatsApp')}
         </a>
-        <a className="secondary" href={mailto}>Open in email</a>
-        <button className="secondary" onClick={sent}>Mark as sent</button>
-        <button className="secondary" onClick={dismiss} title="Does not send anything. Records that you did not use this suggestion.">Dismiss</button>
+        <a className="secondary" href={mailto}>{t('Open in email')}</a>
+        <button className="secondary" onClick={sent}>{t('Mark as sent')}</button>
+        <button className="secondary" onClick={dismiss} title={t('Does not send anything. Records that you did not use this suggestion.')}>{t('Dismiss')}</button>
         <small>{note}</small>
       </div>
     </section>
@@ -328,8 +336,8 @@ function Evolution({ customer }) {
   if (steps.length <= 1) return null
   return (
     <section className="panel">
-      <h3>Memory evolution</h3>
-      <p className="muted">How Recall's understanding of {customer.name} has grown — one stage per real event.</p>
+      <h3>{t('Memory evolution')}</h3>
+      <p className="muted">{t('How Recall’s understanding of {name} has grown — one stage per real event.', { name: customer.name })}</p>
       <ol className="evo">
         {steps.map((s, i) => (
           <li key={i}>
@@ -350,17 +358,17 @@ function WhatIf({ customer }) {
   if (!anyTried && works.length === 0) return null
   return (
     <section className="panel">
-      <h3>What-if: which ask fits this customer?</h3>
-      <p className="muted">Counted from their own history — never a predicted probability.</p>
+      <h3>{t('What-if: which ask fits this customer?')}</h3>
+      <p className="muted">{t('Counted from their own history — never a predicted probability.')}</p>
       <div className="whatif">
         {options.map((o) => (
           <div className={'whatif-option ' + (o.worked > 0 ? 'won' : o.tried > 0 ? 'lost' : 'none')} key={o.label}>
-            <strong>{o.label}</strong>
-            <span className="score">{o.worked} <small>of {o.tried || 0} tries led to payment</small></span>
-            {o.examples.length === 0 && <small className="muted">Not tried on this customer yet</small>}
+            <strong>{t(o.label)}</strong>
+            <span className="score">{o.worked} <small>{t('of {n} tries led to payment', { n: o.tried || 0 })}</small></span>
+            {o.examples.length === 0 && <small className="muted">{t('Not tried on this customer yet')}</small>}
             {o.examples.map((e, i) => (
               <small key={i} className="muted">
-                {new Date(e.date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {e.strategy} · {e.outcome === 'win' ? 'worked' : e.outcome === 'loss' ? 'no payment' : 'waiting'}
+                {formatDate(e.date)} · {t(e.strategy)} · {e.outcome === 'win' ? t('worked') : e.outcome === 'loss' ? t('no payment') : t('waiting')}
               </small>
             ))}
           </div>
@@ -376,7 +384,7 @@ function Score({ customer }) {
     <section className={'panel score ' + band.tone}>
       <div className="score-head">
         <div>
-          <small className="label">Payment behaviour</small>
+          <small className="label">{t('Payment behaviour')}</small>
           <strong className="big">{score}<span>/100</span></strong>
         </div>
         <span className={'tag ' + band.tone}>{band.label}</span>
@@ -386,9 +394,9 @@ function Score({ customer }) {
       </ul>
       {note && <p className="muted">{note}</p>}
       {escalate && (
-        <p className="escalate"><AlertTriangle size={14} /> Owner review suggested: commitments keep failing without any partial payment or reply.</p>
+        <p className="escalate"><AlertTriangle size={14} />{' '}{t('Owner review suggested: commitments keep failing without any partial payment or reply.')}</p>
       )}
-      <small className="muted disclaimer">Illustrative demo score, not a validated credit-risk score.</small>
+      <small className="muted disclaimer">{t('Illustrative demo score, not a validated credit-risk score.')}</small>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { openInvoice, rupees } from './advice.js'
 import { promises } from './history.js'
 import { daysLate, isOverdue, missedCount, owed, today } from './store.js'
 import { formatDate } from './advice.js'
+import { t } from './i18n.js'
 
 const FILTERS = {
   Everyone: () => true,
@@ -21,18 +22,18 @@ export default function Customers({ customers, onOpen }) {
   return (
     <>
       <header>
-        <h2>Customers</h2>
+        <h2>{t('Customers')}</h2>
       </header>
       <div className="finder">
-        <label><Search size={18} /><input type="search" placeholder="Find a customer" aria-label="Search customers" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-        <div className="segment" role="group" aria-label="Show">
-          {Object.keys(FILTERS).map((f) => <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}
+        <label><Search size={18} /><input type="search" placeholder={t('Find a customer')} aria-label={t('Search customers')} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+        <div className="segment" role="group" aria-label={t('Show')}>
+          {Object.keys(FILTERS).map((f) => <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
         </div>
       </div>
       <section className="panel scroll">
         <table>
           <thead>
-            <tr><th>Customer</th><th>Outstanding</th><th>Days overdue</th><th>Missed promises</th><th>Next promise</th></tr>
+            <tr><th>{t('Customer')}</th><th>{t('Outstanding')}</th><th>{t('Days overdue')}</th><th>{t('Missed promises')}</th><th>{t('Next promise')}</th></tr>
           </thead>
           <tbody>
             {rows.map((c) => {
@@ -49,7 +50,7 @@ export default function Customers({ customers, onOpen }) {
             })}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="muted">{customers.length ? 'No customers match.' : 'No customers yet.'}</p>}
+        {rows.length === 0 && <p className="muted">{customers.length ? t('No customers match.') : t('No customers yet.')}</p>}
       </section>
     </>
   )

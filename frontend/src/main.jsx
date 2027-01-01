@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/anek-devanagari' // downloaded only when the page is in Hindi, see hindi.css
 import App from './App.jsx'
 import Landing from './Landing.jsx'
 import { MotionConfig } from 'motion/react'
@@ -12,11 +13,18 @@ import './shapes.css'
 import './desk.css'
 import './sidebar.css'
 import './agent.css'
+import './hindi.css'
+import { lang, stale } from './i18n.js'
+
+document.documentElement.lang = lang
 
 function Root() {
   const [hash, setHash] = useState(window.location.hash)
   useEffect(() => {
-    const update = () => { setHash(window.location.hash); window.scrollTo(0, 0) }
+    const update = () => {
+      if (stale()) return window.location.reload()
+      setHash(window.location.hash); window.scrollTo(0, 0)
+    }
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])

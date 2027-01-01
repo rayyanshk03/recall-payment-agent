@@ -1,7 +1,11 @@
 import { AlertTriangle, Info, ShieldAlert, CheckCircle } from 'lucide-react'
 import { detectConflicts } from './conflicts.js'
+import { formatDate } from './advice.js'
 import { today } from './store.js'
 import { useState } from 'react'
+import { t } from './i18n.js'
+
+const KIND = { promise: 'Promise', broken_promise: 'Missed promise', payment: 'Payment', reply: 'Reply', message: 'You sent' }
 
 export default function ConflictBanner({ customer }) {
   const conflicts = detectConflicts(customer, today)
@@ -18,11 +22,11 @@ export default function ConflictBanner({ customer }) {
       <div className="conflict-head">
         <ShieldAlert size={18} />
         <div>
-          <strong>Memory conflict detection</strong>
+          <strong>{t('Memory conflict detection')}</strong>
           <small className="muted">
-            {warnings > 0 && `${warnings} conflict${warnings > 1 ? 's' : ''} need verification`}
+            {warnings > 0 && t(warnings > 1 ? '{n} conflicts need verification' : '{n} conflict need verification', { n: warnings })}
             {warnings > 0 && infos > 0 && ' · '}
-            {infos > 0 && `${infos} info`}
+            {infos > 0 && t('{n} info', { n: infos })}
           </small>
         </div>
       </div>
@@ -41,7 +45,7 @@ export default function ConflictBanner({ customer }) {
                 <small className="conflict-events">
                   {c.events.map((e, j) => (
                     <span key={j} className="conflict-event">
-                      {e.date} · {e.type}{e.promise_date ? ` → ${e.promise_date}` : ''}{e.amount != null ? ` · ₹${e.amount.toLocaleString('en-IN')}` : ''}
+                      {formatDate(e.date)} · {t(KIND[e.type] ?? e.type)}{e.promise_date ? ` → ${formatDate(e.promise_date)}` : ''}{e.amount != null ? ` · ₹${e.amount.toLocaleString('en-IN')}` : ''}
                     </span>
                   ))}
                 </small>
@@ -50,8 +54,8 @@ export default function ConflictBanner({ customer }) {
             <button
               className="conflict-dismiss"
               onClick={() => setDismissed((s) => new Set([...s, realIndex]))}
-              title="Acknowledge — I've verified this"
-              aria-label="Dismiss"
+              title={t("Acknowledge — I've verified this")}
+              aria-label={t('Dismiss')}
             >
               ✓
             </button>
@@ -61,7 +65,7 @@ export default function ConflictBanner({ customer }) {
 
       {dismissed.size > 0 && dismissed.size === conflicts.length && (
         <p className="conflict-resolved">
-          <CheckCircle size={14} /> All conflicts reviewed and acknowledged.
+          <CheckCircle size={14} />{' '}{t('All conflicts reviewed and acknowledged.')}
         </p>
       )}
     </section>

@@ -2,7 +2,8 @@
 // Detects promise deadlines, auto-flags overdue ones, and generates proactive alerts.
 // No manual "mark as missed" needed: the system checks the calendar.
 
-import { openInvoice, formatDate } from './advice.js'
+import { englishDate, openInvoice, formatDate } from './advice.js'
+import { t } from './i18n.js'
 
 // A promise with a date that has passed without a payment after it → auto-missed.
 export function promiseState(customer, promise, today) {
@@ -18,19 +19,19 @@ export function promiseState(customer, promise, today) {
   const explicitMiss = window.some((e) => e.type === 'broken_promise')
   const next = after[nextPromise]
 
-  if (paid) return { status: 'paid', label: 'Paid', tone: 'good' }
-  if (explicitMiss) return { status: 'missed', label: 'Promise broken', tone: 'bad' }
+  if (paid) return { status: 'paid', label: t('Paid'), tone: 'good' }
+  if (explicitMiss) return { status: 'missed', label: t('Promise broken'), tone: 'bad' }
   // A new day given in time moves the promise. Given after the day had passed, the promise was missed.
-  if (next && promise.promise_date && next.date > promise.promise_date) return { status: 'missed', label: 'Missed', tone: 'bad' }
-  if (next) return { status: 'moved', label: next.promise_date ? `Moved to ${formatDate(next.promise_date)}` : 'Replaced', tone: 'warn' }
-  if (!promise.promise_date) return { status: 'open', label: 'No date set', tone: 'calm' }
+  if (next && promise.promise_date && next.date > promise.promise_date) return { status: 'missed', label: t('Missed'), tone: 'bad' }
+  if (next) return { status: 'moved', label: next.promise_date ? t('Moved to {date}', { date: formatDate(next.promise_date) }) : t('Replaced'), tone: 'warn' }
+  if (!promise.promise_date) return { status: 'open', label: t('No date set'), tone: 'calm' }
 
   const daysUntil = Math.round((new Date(promise.promise_date) - new Date(today)) / 86400000)
 
-  if (daysUntil < 0) return { status: 'overdue', label: `${Math.abs(daysUntil)}d overdue`, tone: 'bad' }
-  if (daysUntil === 0) return { status: 'due_today', label: 'Due today', tone: 'warn' }
-  if (daysUntil <= 2) return { status: 'soon', label: `Due in ${daysUntil}d`, tone: 'warn' }
-  return { status: 'upcoming', label: `Due ${formatDate(promise.promise_date)}`, tone: 'calm' }
+  if (daysUntil < 0) return { status: 'overdue', label: t('{n}d overdue', { n: Math.abs(daysUntil) }), tone: 'bad' }
+  if (daysUntil === 0) return { status: 'due_today', label: t('Due today'), tone: 'warn' }
+  if (daysUntil <= 2) return { status: 'soon', label: t('Due in {n}d', { n: daysUntil }), tone: 'warn' }
+  return { status: 'upcoming', label: t('Due {date}', { date: formatDate(promise.promise_date) }), tone: 'calm' }
 }
 
 // All promises for a customer, enriched with computed state
@@ -57,7 +58,7 @@ export const moreTime = (promise, promise_date, today) => ({
   date: today,
   type: 'promise',
   invoice_id: promise.invoice_id,
-  text: `Asked for more time.${promise.promise_date ? ` Before this, the day was ${formatDate(promise.promise_date)}.` : ''}`,
+  text: `Asked for more time.${promise.promise_date ? ` Before this, the day was ${englishDate(promise.promise_date)}.` : ''}`,
   promise_date,
   moved_from: promise.promise_date,
 })
@@ -122,24 +123,24 @@ export function nextStep(customer, promise, today) {
 
   if (missed >= 3)
     return {
-      action: 'Escalate: call or visit',
-      reason: `${missed} promises missed with no follow-through. Text messages alone are not working.`,
+      action: t('Escalate: call or visit'),
+      reason: t('{n} promises missed with no follow-through. Text messages alone are not working.', { n: missed }),
     }
 
   if (partials.length > 0)
     return {
-      action: 'Offer a structured instalment plan',
-      reason: `They have made partial payments before (${partials.length} times). Breaking the amount down works with this customer.`,
+      action: t('Offer a structured instalment plan'),
+      reason: t('They have made partial payments before ({n} times). Breaking the amount down works with this customer.', { n: partials.length }),
     }
 
   if (missed >= 1)
     return {
-      action: 'Ask for a smaller part payment today',
-      reason: 'A new open-ended promise is unlikely to hold. Asking for part today creates accountability.',
+      action: t('Ask for a smaller part payment today'),
+      reason: t('A new open-ended promise is unlikely to hold. Asking for part today creates accountability.'),
     }
 
   return {
-    action: 'Send a firm follow-up',
-    reason: 'The promised date has passed. A direct reminder shows this is being tracked.',
+    action: t('Send a firm follow-up'),
+    reason: t('The promised date has passed. A direct reminder shows this is being tracked.'),
   }
 }

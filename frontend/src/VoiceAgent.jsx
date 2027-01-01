@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react'
 import { Mic, MicOff, Check, X, AlertCircle, Loader } from 'lucide-react'
 import { listen, parseVoice, speechSupported } from './voice.js'
-import { rupees, openInvoice, formatDate } from './advice.js'
+import { englishDate, rupees, openInvoice, formatDate } from './advice.js'
 import { today } from './store.js'
+import { t } from './i18n.js'
 
 const TYPE_LABELS = { payment: 'Payment', promise: 'Promise', reply: 'Reply', broken_promise: 'Missed promise' }
 
@@ -60,7 +61,7 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
         date: parsed.date,
         type: 'promise',
         invoice_id: inv.id,
-        text: `[Voice] Will clear remaining by ${formatDate(parsed.promiseDate)}`,
+        text: `[Voice] Will clear remaining by ${englishDate(parsed.promiseDate)}`,
         promise_date: parsed.promiseDate,
       }
       onRecord(parsed.customer.id, promiseEvent)
@@ -80,7 +81,7 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
   return (
     <div className="voice-agent">
       {stage === 'idle' && (
-        <button className="voice-btn" onClick={startListening} title="Speak to record an event" aria-label="Voice entry">
+        <button className="voice-btn" onClick={startListening} title={t('Speak to record an event')} aria-label={t('Voice entry')}>
           <Mic size={20} />
         </button>
       )}
@@ -90,41 +91,41 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
           <div className="voice-pulse">
             <Mic size={28} />
           </div>
-          <p className="voice-status">Listening… speak now</p>
-          <small className="muted">e.g. "Ramesh paid ten thousand today"</small>
-          <button className="secondary" onClick={cancel}><MicOff size={14} /> Cancel</button>
+          <p className="voice-status">{t('Listening… speak now')}</p>
+          <small className="muted">{t('e.g. "Ramesh paid ten thousand today"')}</small>
+          <button className="secondary" onClick={cancel}><MicOff size={14} />{' '}{t('Cancel')}</button>
         </div>
       )}
 
       {stage === 'confirm' && parsed && (
         <div className="voice-modal">
-          <h3>Confirm what I heard</h3>
+          <h3>{t('Confirm what I heard')}</h3>
           <div className="voice-transcript">"{transcript}"</div>
 
           <div className="voice-extracted">
-            <Row label="Customer" value={parsed.customer?.name} ok={!!parsed.customer} />
-            <Row label="Event" value={TYPE_LABELS[parsed.type] || parsed.type} ok={!!parsed.type} />
-            <Row label="Amount" value={parsed.amount ? rupees(parsed.amount) : '—'} ok={parsed.type !== 'payment' || !!parsed.amount} />
-            <Row label="Date" value={formatDate(parsed.date)} ok={!!parsed.date} />
+            <Row label={t('Customer')} value={parsed.customer?.name} ok={!!parsed.customer} />
+            <Row label={t('Event')} value={t(TYPE_LABELS[parsed.type] || parsed.type)} ok={!!parsed.type} />
+            <Row label={t('Amount')} value={parsed.amount ? rupees(parsed.amount) : '—'} ok={parsed.type !== 'payment' || !!parsed.amount} />
+            <Row label={t('Date')} value={formatDate(parsed.date)} ok={!!parsed.date} />
             {parsed.promiseDate && (
-              <Row label="Also promises" value={formatDate(parsed.promiseDate)} ok />
+              <Row label={t('Also promises')} value={formatDate(parsed.promiseDate)} ok />
             )}
-            <Row label="Confidence" value={parsed.confidence} ok={parsed.confidence !== 'low'} />
+            <Row label={t('Confidence')} value={t(parsed.confidence)} ok={parsed.confidence !== 'low'} />
           </div>
 
           {!parsed.customer && (
-            <p className="voice-warn"><AlertCircle size={14} /> Could not match a customer name. Try again with their full name.</p>
+            <p className="voice-warn"><AlertCircle size={14} />{' '}{t('Could not match a customer name. Try again with their full name.')}</p>
           )}
 
           <div className="voice-actions">
             <button className="primary" onClick={confirm} disabled={!parsed.customer}>
-              <Check size={14} /> Confirm & save
+              <Check size={14} />{' '}{t('Confirm & save')}
             </button>
             <button className="secondary" onClick={cancel}>
-              <X size={14} /> Discard
+              <X size={14} />{' '}{t('Discard')}
             </button>
             <button className="secondary" onClick={startListening}>
-              <Mic size={14} /> Re-record
+              <Mic size={14} />{' '}{t('Re-record')}
             </button>
           </div>
         </div>
@@ -133,7 +134,7 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
       {stage === 'saved' && (
         <div className="voice-modal voice-saved">
           <Check size={32} />
-          <p>Saved to {parsed?.customer?.name}'s ledger</p>
+          <p>{t('Saved to {name}’s ledger', { name: parsed?.customer?.name })}</p>
         </div>
       )}
 
@@ -141,8 +142,8 @@ export default function VoiceAgent({ customers, onRecord, onNavigate }) {
         <div className="voice-modal">
           <p className="voice-warn"><AlertCircle size={16} /> {error}</p>
           <div className="voice-actions">
-            <button className="primary" onClick={startListening}><Mic size={14} /> Try again</button>
-            <button className="secondary" onClick={cancel}>Cancel</button>
+            <button className="primary" onClick={startListening}><Mic size={14} />{' '}{t('Try again')}</button>
+            <button className="secondary" onClick={cancel}>{t('Cancel')}</button>
           </div>
         </div>
       )}
@@ -154,7 +155,7 @@ function Row({ label, value, ok }) {
   return (
     <div className={`voice-row ${ok ? '' : 'missing'}`}>
       <small>{label}</small>
-      <span>{value || 'Not detected'}</span>
+      <span>{value || t('Not detected')}</span>
       <span className="voice-check">{ok ? '✓' : '?'}</span>
     </div>
   )

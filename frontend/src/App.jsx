@@ -16,6 +16,7 @@ import VoiceAgent from './VoiceAgent.jsx'
 import SignIn, { Unreachable } from './SignIn.jsx'
 import { account } from './auth.js'
 import { withDate } from './ledger.js'
+import { hindi, t } from './i18n.js'
 
 export default function App() {
   const { customers, addEvent, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
@@ -34,11 +35,11 @@ export default function App() {
     const before = customers.find((c) => c.id === id)
     post('events', { customer: before, event }).then(
       () => setSynced((n) => n + 1),
-      () => setNotice('Not saved to memory. Press Sync memory.'),
+      () => setNotice(t('Not saved to memory. Press Sync memory.')),
     )
     // A payment or a missed date settles whether the last message worked.
     const after = customers.map((c) => (c.id === id ? { ...c, events: [...c.events, event] } : c))
-    saveLessons(after, customers).catch(() => setNotice('Not saved to memory. Press Sync memory.'))
+    saveLessons(after, customers).catch(() => setNotice(t('Not saved to memory. Press Sync memory.')))
   }
   // Sends the counts that changed, or all of them when there is nothing to compare with.
   const saveLessons = async (now, before = []) => {
@@ -54,7 +55,7 @@ export default function App() {
     if (!tidy(sent) || tidy(draft) === tidy(sent)) return
     const edit = { date: today, draft: tidy(draft), sent: tidy(sent) }
     addEdit(edit)
-    if (backend.memory) post('style', { writer: writerId(), ...edit }).catch(() => setNotice('Your edit was not saved to memory.'))
+    if (backend.memory) post('style', { writer: writerId(), ...edit }).catch(() => setNotice(t('Your edit was not saved to memory.')))
   }
 
   const addCustomer = (details) => {
@@ -68,10 +69,10 @@ export default function App() {
     if (backend.memory && customer.events.length) {
       try {
         const { saved } = await post('sync', { customers: [customer] }, 180000)
-        setNotice(`${saved} memories saved`)
+        setNotice(t('{n} memories saved', { n: saved }))
         await saveLessons([...customers.filter((c) => c.id !== customer.id), customer], customers)
       } catch {
-        setNotice('Not saved to memory. Press Sync memory.')
+        setNotice(t('Not saved to memory. Press Sync memory.'))
       }
     }
     setView(customer.id)
@@ -81,14 +82,14 @@ export default function App() {
     let saved = 0
     try {
       for (const [n, c] of customers.entries()) {
-        setNotice(`Syncing ${n + 1} of ${customers.length}…`)
+        setNotice(t('Syncing {n} of {all}…', { n: n + 1, all: customers.length }))
         saved += (await post('sync', { customers: [c] }, 600000)).saved
       }
-      setNotice('Saving what works in your shop…')
+      setNotice(t('Saving what works in your shop…'))
       const learned = await saveLessons(customers)
-      setNotice(`${saved + learned} memories in Hindsight`)
+      setNotice(t('{n} memories in Hindsight', { n: saved + learned }))
     } catch {
-      setNotice(`Sync stopped after ${saved} memories. Check the backend.`)
+      setNotice(t('Sync stopped after {n} memories. Check the backend.', { n: saved }))
     }
     setSynced((n) => n + 1)
   }
@@ -104,28 +105,28 @@ export default function App() {
     if (!backend.memory) return
     post('events', { customer: withDate(customers.find((c) => c.id === id), { event, promise_date }), event: { ...event, promise_date } }).then(
       () => setSynced((n) => n + 1),
-      () => setNotice('Not saved to memory. Press Sync memory.'),
+      () => setNotice(t('Not saved to memory. Press Sync memory.')),
     )
   }
   // Returns what went wrong, or nothing. Memory goes first: once the customer is gone, nobody could find it again.
   const remove = async (gone) => {
-    if (!window.confirm(`Delete ${gone.business}, with its bills${account ? ', history and memory, on every device' : ' and history'}? This cannot be undone.`)) return ''
+    if (!window.confirm(t(account ? 'Delete {shop}, with its bills, history and memory, on every device? This cannot be undone.' : 'Delete {shop}, with its bills and history? This cannot be undone.', { shop: gone.business }))) return ''
     if (account && ledger === 'mine') {
       try {
         await post('forget', { id: gone.id })
       } catch {
-        if (gone.events.length) return 'Not deleted. Recall could not reach its memory to clear it. Check your internet and try again.'
+        if (gone.events.length) return t('Not deleted. Recall could not reach its memory to clear it. Check your internet and try again.')
       }
     }
     removeCustomer(gone.id)
     setRound((r) => r && { ...r, items: r.items.filter((i) => i.customer.id !== gone.id), total: r.total - r.items.filter((i) => i.customer.id === gone.id).length })
-    setNotice(`${gone.business} deleted`)
+    setNotice(t('{shop} deleted', { shop: gone.business }))
     setView('list')
     return ''
   }
 
   const startOver = () => {
-    if (!window.confirm(ledger === 'demo' ? 'Reset the demo ledger?' : `Remove every customer from your shop${account ? ', on every device' : ''}? This cannot be undone.`)) return
+    if (!window.confirm(t(ledger === 'demo' ? 'Reset the demo ledger?' : account ? 'Remove every customer from your shop, on every device? This cannot be undone.' : 'Remove every customer from your shop? This cannot be undone.'))) return
     reset()
     forget()
     setRound(null)
@@ -145,10 +146,11 @@ export default function App() {
         <div className="sweep" aria-hidden="true"><i /><i /><i /></div>
         {older.length > 0 && (
           <p className="older" role="status">
-            This browser has {older.length} {older.length === 1 ? 'customer' : 'customers'} from before you had an account.
-            <button className="secondary" onClick={claimOlder}>They are mine, move them here</button>
+            {t(older.length === 1 ? 'This browser has {n} customer from before you had an account.' : 'This browser has {n} customers from before you had an account.', { n: older.length })}
+            <button className="secondary" onClick={claimOlder}>{t('They are mine, move them here')}</button>
           </p>
         )}
+        {hindi && ['learn', 'fool', 'memorytest'].includes(view) && <p className="older">{t('This page is in English for now.')}</p>}
         <VoiceAgent customers={customers} onRecord={record} onNavigate={setView} />
         {view === 'list' ? (
           <Customers customers={customers} onOpen={setView} />
@@ -169,7 +171,7 @@ export default function App() {
         ) : (
           <Today customers={customers} onOpen={setView} onRound={() => setView('round')} />
         )}
-        <footer>{backend.ai ? 'AI suggestions can be wrong. Read before you send.' : 'Offline preview: suggestions come from fixed rules, not AI.'}</footer>
+        <footer>{backend.ai ? t('AI suggestions can be wrong. Read before you send.') : t('Offline preview: suggestions come from fixed rules, not AI.')}</footer>
       </main>
     </div>
   )

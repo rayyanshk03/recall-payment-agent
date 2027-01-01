@@ -4,7 +4,8 @@
 // Each detector returns an array of { type, severity, title, detail, events }.
 // severity: 'warning' (ask human to verify) or 'info' (flag for awareness).
 
-import { balance } from './advice.js'
+import { balance, formatDate, rupees } from './advice.js'
+import { t } from './i18n.js'
 
 // ── 1. Conflicting promise dates ─────────────────────────────────────
 // Two or more open promises on the same invoice with different dates.
@@ -26,8 +27,8 @@ function conflictingPromises(customer) {
         conflicts.push({
           type: 'conflicting_promise',
           severity: 'warning',
-          title: `Promise date changed on ${inv}`,
-          detail: `${customer.name} first promised ${fmtDate(prev.promise_date)}, then changed to ${fmtDate(curr.promise_date)}. Verify which commitment is current.`,
+          title: t('Promise date changed on {bill}', { bill: inv }),
+          detail: t('{name} first promised {a}, then changed to {b}. Verify which commitment is current.', { name: customer.name, a: fmtDate(prev.promise_date), b: fmtDate(curr.promise_date) }),
           events: [prev, curr],
         })
       }
@@ -49,8 +50,8 @@ function duplicatePayments(customer) {
       conflicts.push({
         type: 'duplicate_payment',
         severity: 'warning',
-        title: `Possible duplicate payment on ${p.invoice_id}`,
-        detail: `₹${p.amount.toLocaleString('en-IN')} recorded twice on ${fmtDate(p.date)}. If this was a single payment, remove the duplicate.`,
+        title: t('Possible duplicate payment on {bill}', { bill: p.invoice_id }),
+        detail: t('{amount} recorded twice on {date}. If this was a single payment, remove the duplicate.', { amount: rupees(p.amount), date: fmtDate(p.date) }),
         events: [seen.get(key), p],
       })
     } else {
@@ -73,8 +74,8 @@ function balanceErrors(customer) {
       conflicts.push({
         type: 'overpayment',
         severity: 'warning',
-        title: `Overpayment on ${inv.id}`,
-        detail: `Invoice is ₹${inv.amount.toLocaleString('en-IN')} but total payments add up to ₹${totalPaid.toLocaleString('en-IN')}. Check for duplicate entries or incorrect amounts.`,
+        title: t('Overpayment on {bill}', { bill: inv.id }),
+        detail: t('Invoice is {amount} but total payments add up to {total}. Check for duplicate entries or incorrect amounts.', { amount: rupees(inv.amount), total: rupees(totalPaid) }),
         events: customer.events.filter((e) => e.type === 'payment' && e.invoice_id === inv.id),
       })
     }
@@ -103,8 +104,8 @@ function changedPaymentDates(customer) {
         conflicts.push({
           type: 'date_mismatch',
           severity: 'info',
-          title: `Payment date differs from promise on ${inv.id}`,
-          detail: `Promised ${fmtDate(promise.promise_date)} but payment came ${fmtDate(pay.date)} (${Math.abs(diff)} days ${diff > 0 ? 'late' : 'early'}). Timeline may need updating.`,
+          title: t('Payment date differs from promise on {bill}', { bill: inv.id }),
+          detail: t(diff > 0 ? 'Promised {a} but payment came {b} ({n} days late). Timeline may need updating.' : 'Promised {a} but payment came {b} ({n} days early). Timeline may need updating.', { a: fmtDate(promise.promise_date), b: fmtDate(pay.date), n: Math.abs(diff) }),
           events: [promise, pay],
         })
       }
@@ -127,10 +128,10 @@ function reversedTransactions(customer) {
     .map((e) => ({
       type: 'reversed',
       severity: 'warning',
-      title: `Possible reversed transaction on ${e.invoice_id}`,
+      title: t('Possible reversed transaction on {bill}', { bill: e.invoice_id }),
       detail: e.amount < 0
-        ? `Negative amount ₹${e.amount.toLocaleString('en-IN')} recorded on ${fmtDate(e.date)}. Verify the invoice balance is correct.`
-        : `Payment note mentions a reversal: "${(e.text || '').slice(0, 80)}". Confirm the net amount is accurate.`,
+        ? t('Negative amount {amount} recorded on {date}. Verify the invoice balance is correct.', { amount: rupees(e.amount), date: fmtDate(e.date) })
+        : t('Payment note mentions a reversal: "{note}". Confirm the net amount is accurate.', { note: (e.text || '').slice(0, 80) }),
       events: [e],
     }))
 }
@@ -164,8 +165,8 @@ function unverifiedPromises(customer, today) {
       conflicts.push({
         type: 'unverified',
         severity: 'info',
-        title: `Unverified promise on ${p.invoice_id}`,
-        detail: `${customer.name} promised ${fmtDate(p.promise_date)} but there is no follow-up recorded. Did they pay, miss, or is the record incomplete?`,
+        title: t('Unverified promise on {bill}', { bill: p.invoice_id }),
+        detail: t('{name} promised {date} but there is no follow-up recorded. Did they pay, miss, or is the record incomplete?', { name: customer.name, date: fmtDate(p.promise_date) }),
         events: [p],
       })
     }
@@ -197,10 +198,4 @@ function daysBetween(a, b) {
   return Math.round((new Date(b) - new Date(a)) / 86400000)
 }
 
-function fmtDate(d) {
-  if (!d) return '—'
-  return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-  })
-}
+const fmtDate = (d) => (d ? formatDate(d) : '—')

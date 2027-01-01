@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { post } from './api.js'
+import { lang, t } from './i18n.js'
 
 const IDEAS = ['What works with this customer?', 'Can I trust their next promise?']
 
@@ -23,23 +24,23 @@ export default function Ask({ customer }) {
     setBusy(true)
     setAnswer('')
     try {
-      setAnswer((await post('ask', { customer, question: text })).answer)
+      setAnswer((await post('ask', { customer, question: text, lang })).answer)
     } catch {
-      setAnswer('Recall could not answer just now. Please try again.')
+      setAnswer(t('Recall could not answer just now. Please try again.'))
     }
     setBusy(false)
   }
 
   return (
     <form className="panel" onSubmit={(e) => { e.preventDefault(); ask(question) }}>
-      <h3>Ask Recall</h3>
+      <h3>{t('Ask Recall')}</h3>
       <div className="fields">
-        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this customer" aria-label="Question" maxLength="300" />
-        <button className="primary" disabled={busy || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
+        <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t('Ask about this customer')} aria-label={t('Question')} maxLength="300" />
+        <button className="primary" disabled={busy || !question.trim()}>{busy ? t('Thinking…') : t('Ask')}</button>
       </div>
       <div className="pills ideas">
         {IDEAS.map((idea) => (
-          <button type="button" className="pill violet" key={idea} onClick={() => ask(idea)}>{idea}</button>
+          <button type="button" className="pill violet" key={idea} onClick={() => ask(t(idea))}>{t(idea)}</button>
         ))}
       </div>
       {answer && (

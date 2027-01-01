@@ -39,11 +39,12 @@ class FakeGroq:
     reply = {"title": "Offer parts", "message": "Hi", "reason": "Because", "used": [1, 99], "used_shop": [1, 99], "approach": "Instalment plan"}
 
     def __init__(self):
-        self.prompts = []
+        self.prompts, self.systems = [], []
         self.chat = NS(completions=self)
 
     async def create(self, messages, **_):
         self.prompts.append(messages[1]["content"])
+        self.systems.append(messages[0]["content"])
         return NS(usage=None, choices=[NS(message=NS(content=json.dumps(self.reply)))])
 
 
@@ -72,6 +73,16 @@ with TestClient(app) as api:
     assert "did not pay" in groq.prompts[-1] and "other history" not in groq.prompts[-1]
     assert "Parts have worked before." in groq.prompts[-1], "Groq sees the reflect analysis"
     assert answer["follow_up_date"] == "2026-12-20", "a date is always given"
+    assert "Title and reason stay in English" in groq.systems[-1]
+    asked = len(groq.prompts)
+    assert api.post("/api/advice", json={**ask, "lang": "hi"}).status_code != 200, "an English answer is not shown to a Hindi reader"
+    assert len(groq.prompts) == asked + 2 and "Write it in Hindi" in groq.prompts[-1], "it is asked once more"
+    groq.reply = {**FakeGroq.reply, "title": "किस्तों में माँगें", "message": "Namaste Ramesh ji, INV-1 के ₹50 आज दे दीजिए।", "reason": "किस्त पहले काम आई थी"}
+    assert api.post("/api/advice", json={**ask, "lang": "hi"}).json()["message"] == "नमस्ते Ramesh जी, INV-1 के ₹50 आज दे दीजिए।"
+    del groq.reply
+    assert "Devanagari" in groq.systems[-1] and "Title and reason stay in English" not in groq.systems[-1]
+    assert '"approach" stays in English' in groq.systems[-1], "results are counted by the English name"
+    assert api.post("/api/advice", json={**ask, "lang": "fr"}).status_code == 422
 
     new = {"date": "2026-12-17", "type": "reply", "invoice_id": "INV-1", "text": "Monday"}
     assert api.post("/api/events", json={"customer": both[0], "event": new}).json() == {"saved": 1}
@@ -230,6 +241,17 @@ for good in ("baaki 5 January tak kar dijiye", "Your bill was due 10 December.",
 
 assert draft_problem("We can offer a 2% discount if you pay by 20 December", day)
 assert draft_problem("Please pay by 20 December", day) is None
+# The same rules for a message in Hindi.
+for bad in (
+    "नमस्ते रमेश जी, 10 दिसंबर तक भेज दें।", "10 December तक भेज दें", "10 दिसम्बर से पहले दे दीजिए", "31 नवंबर तक भेज दें", "२० अक्टूबर तक दे दें",
+    "आज देंगे तो 2% की छूट मिलेगी", "5 प्रतिशत कम दे दीजिए", "बिल की कॉपी भेज दी है", "17 दिसंबर को हमने GST बिल भेजा है", "रसीद संलग्न है",
+):
+    assert draft_problem(bad, day), bad
+for good in (
+    "नमस्ते रमेश जी, 20 दिसंबर तक भेज दीजिए।", "5 जनवरी तक बाकी दे दीजिए", "15 फ़रवरी तक", "पिछली तारीख छूट गई थी, आज भेज दीजिए",
+    "बिल 10 दिसंबर को बना था", "अगर आपने भेजा है तो बता दीजिए", "GST बिल की कॉपी चाहिए तो हम भेज देंगे",
+):
+    assert draft_problem(good, day) is None, good
 kept = ["Event: Promised to pay\nDate: 2026-12-10\nPromised date: 2026-12-11", "Event: Promised to pay\nPromised date: 2026-12-20"]
 assert broken_days(kept, day) == [date(2026, 12, 11)]
 assert names_a_day("Aapne 11 Dec bola tha", [date(2026, 12, 11)]) and names_a_day("Friday bola tha", [date(2026, 12, 11)])

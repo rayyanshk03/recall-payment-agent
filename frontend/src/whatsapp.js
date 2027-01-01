@@ -1,6 +1,6 @@
 // Turns a WhatsApp chat into ledger events. The words and the dates always come from the chat itself.
 import { parseAmount, parseDate } from './voice.js'
-import { formatDate } from './advice.js'
+import { englishDate } from './advice.js'
 
 export const MOST_LINES = 120 // the newest messages sent to the AI in one go
 
@@ -109,7 +109,7 @@ export function withMissed(events, today) {
     if (e.type !== 'promise' || !e.promise_date || e.promise_date >= today) return []
     const after = events.filter((x) => x.line > e.line && x.date <= e.promise_date)
     if (after.some((x) => x.type === 'payment' || x.type === 'promise')) return []
-    return [{ line: e.line + 0.5, date: addDays(e.promise_date, 1), type: 'broken_promise', text: `No payment by ${formatDate(e.promise_date)} in the WhatsApp chat.`, derived: true }]
+    return [{ line: e.line + 0.5, date: addDays(e.promise_date, 1), type: 'broken_promise', text: `No payment by ${englishDate(e.promise_date)} in the WhatsApp chat.`, derived: true }]
   })
   return [...events, ...missed].sort((a, b) => a.date.localeCompare(b.date) || a.line - b.line)
 }

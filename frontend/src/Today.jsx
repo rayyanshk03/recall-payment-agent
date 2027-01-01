@@ -8,6 +8,8 @@ import { outlook, pakka } from './pakka.js'
 import { alerts } from './promises.js'
 import { planRound } from './round.js'
 import { isOverdue, owed, today } from './store.js'
+import { t } from './i18n.js'
+import { Say } from './Say.jsx'
 
 const sum = (list) => list.reduce((s, c) => s + owed(c), 0)
 
@@ -29,16 +31,16 @@ export default function Today({ customers, onOpen, onRound }) {
   return (
     <>
       <Headline
-        title="Money waiting"
+        title={t('Money waiting')}
         value={rupees(sum(customers))}
-        text={`${open.length} open ${open.length === 1 ? 'bill' : 'bills'}. ${rupees(sum(customers.filter(isOverdue)))} is overdue, and ${rupees(collectedInMonth(customers, today))} came in this month.`}
+        text={t(open.length === 1 ? '{n} open bill. {late} is overdue, and {month} came in this month.' : '{n} open bills. {late} is overdue, and {month} came in this month.', { n: open.length, late: rupees(sum(customers.filter(isOverdue))), month: rupees(collectedInMonth(customers, today)) })}
       />
 
       {plan.length > 0 && (
         <button className="round-call" onClick={onRound}>
           <span>
-            <strong>{contact ? `${contact} ${contact === 1 ? 'person' : 'people'} to contact today` : 'Nobody to chase today'}</strong>
-            {doing('wait') > 0 && <small>Recall says leave {contact ? 'the other ' : ''}{doing('wait')} alone for now.</small>}
+            <strong>{contact ? t(contact === 1 ? '{n} person to contact today' : '{n} people to contact today', { n: contact }) : t('Nobody to chase today')}</strong>
+            {doing('wait') > 0 && <small>{t(contact ? 'Recall says leave the other {n} alone for now.' : 'Recall says leave {n} alone for now.', { n: doing('wait') })}</small>}
           </span>
           <ArrowRight size={44} />
         </button>
@@ -47,19 +49,19 @@ export default function Today({ customers, onOpen, onRound }) {
       <UpiSetup />
 
       <section className="plain-list">
-        <h3>Promised next</h3>
+        <h3>{t('Promised next')}</h3>
         {next.promised > 0 && (
           <p className="outlook">
-            {rupees(next.promised)} is promised. Going by past promises, expect <strong>{rupees(next.likely)}</strong>.
-            {next.untested > 0 && ` ${rupees(next.untested)} is from people whose word is still untested.`}
+            <Say text="{all} is promised. Going by past promises, expect {likely}." all={rupees(next.promised)} likely={<strong>{rupees(next.likely)}</strong>} />
+            {next.untested > 0 && ' ' + t('{amount} is from people whose word is still untested.', { amount: rupees(next.untested) })}
           </p>
         )}
-        {promised.length === 0 && <p className="muted">No open promises.</p>}
+        {promised.length === 0 && <p className="muted">{t('No open promises.')}</p>}
         {promised.map((p, i) => (
           <button className="task" key={i} onClick={() => onOpen(p.customer.id)}>
             <span className="who"><strong>{p.customer.name}</strong><small>{p.customer.business}</small></span>
-            <span className="word-for">{pakka(p.customer, today)?.word ?? 'First promise'}</span>
-            <span className={p.late ? 'when late' : 'when'}>{!p.promise_date ? 'No date given' : p.late ? `${formatDate(p.promise_date)}, not paid` : formatDate(p.promise_date)}</span>
+            <span className="word-for">{t(pakka(p.customer, today)?.word ?? 'First promise')}</span>
+            <span className={p.late ? 'when late' : 'when'}>{!p.promise_date ? t('No date given') : p.late ? t('{date}, not paid', { date: formatDate(p.promise_date) }) : formatDate(p.promise_date)}</span>
             <span className="money"><strong>{rupees(owed(p.customer))}</strong></span>
           </button>
         ))}

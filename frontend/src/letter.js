@@ -1,5 +1,6 @@
 // One email or reply in, suggested changes out. Nothing here saves anything: the owner ticks what is right.
 import { readByRules } from './whatsapp.js'
+import { t } from './i18n.js'
 
 export const LONGEST = 5000
 const HEADER = /^\s*\*?(from|date|sent|to|cc|subject|reply-to)\s*:\*?\s*(.*)$/i
@@ -64,7 +65,7 @@ function onePromise(events) {
 
 // A payment goes before the promise for the rest, or the promise would look paid already.
 const ORDER = ['payment', 'reply', 'promise']
-const LABELS = { phone: 'New number', name: 'New name', business: 'New shop name' }
+const LABELS = { phone: t('New number'), name: t('New name'), business: t('New shop name') }
 
 // Rows for the owner to tick. A payment starts unticked: writing "paid" is not the same as paying.
 export function suggest({ events, details }, { customer, text, saved = () => false }) {
@@ -75,9 +76,9 @@ export function suggest({ events, details }, { customer, text, saved = () => fal
     .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))
     .map((event) => ({ kind: event.type, text: event.text, event, value: event.promise_date ?? event.amount ?? '', on: event.type !== 'payment' }))
   for (const key of ['name', 'business']) {
-    if (changes[key] && changes[key].toLowerCase() !== (customer[key] ?? '').toLowerCase()) rows.push({ kind: key, text: `Now: ${customer[key]}`, value: changes[key], on: true })
+    if (changes[key] && changes[key].toLowerCase() !== (customer[key] ?? '').toLowerCase()) rows.push({ kind: key, text: t('Now: {value}', { value: customer[key] }), value: changes[key], on: true })
   }
-  if (phone) rows.push({ kind: 'phone', text: customer.phone ? `Now: ${customer.phone}` : 'None saved yet', value: phone.value, on: phone.sure })
+  if (phone) rows.push({ kind: 'phone', text: customer.phone ? t('Now: {value}', { value: customer.phone }) : t('None saved yet'), value: phone.value, on: phone.sure })
   return rows.map((r) => ({ ...r, label: LABELS[r.kind] }))
 }
 
