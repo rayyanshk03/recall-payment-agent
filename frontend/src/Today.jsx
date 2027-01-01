@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import Headline from './Headline.jsx'
 import Reminder from './Reminder.jsx'
+import { UpiSetup } from './PayLink.jsx'
 import { formatDate, rupees } from './advice.js'
 import { collectedInMonth, promises } from './history.js'
 import { outlook, pakka } from './pakka.js'
@@ -43,6 +44,7 @@ export default function Today({ customers, onOpen, onRound }) {
         </button>
       )}
       <Reminder />
+      <UpiSetup />
 
       <section className="plain-list">
         <h3>Promised next</h3>

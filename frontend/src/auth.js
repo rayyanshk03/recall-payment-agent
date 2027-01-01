@@ -34,7 +34,7 @@ const supabase = async () => {
   return client
 }
 
-export let account = null // { id, email, shopName }
+export let account = null // { id, email, shopName, upi }
 export let signInError = ''
 
 // Runs once, before the ledger is opened, so the right shop is read from the start.
@@ -42,7 +42,7 @@ if (canSignIn && wantsShop()) {
   try {
     const { data, error } = await (await supabase()).auth.getSession()
     const user = data.session?.user
-    if (user) account = { id: user.id, email: user.email, shopName: (user.user_metadata.shop_name ?? '').trim() }
+    if (user) account = { id: user.id, email: user.email, shopName: (user.user_metadata.shop_name ?? '').trim(), upi: user.user_metadata.upi_id ?? '' }
     else if (returning) signInError = params.get('error') === 'access_denied' ? 'Sign-in was cancelled.' : 'That link did not work. It may be old, or opened in another browser.'
     else if (error) signInError = 'Your sign-in could not be checked. Try again.'
   } catch {
@@ -66,6 +66,19 @@ export async function withEmail(email) {
 export async function nameShop(shopName) {
   const { error } = await (await supabase()).auth.updateUser({ data: { shop_name: shopName } })
   if (error) throw error
+}
+
+// Where customers pay. Read from the server, because this browser's copy can be an hour old.
+export const upiId = {
+  get: async () => {
+    const { data, error } = await (await supabase()).auth.getUser()
+    if (error) throw error
+    return data.user.user_metadata.upi_id ?? ''
+  },
+  set: async (upi) => {
+    const { error } = await (await supabase()).auth.updateUser({ data: { upi_id: upi } })
+    if (error) throw error
+  },
 }
 
 export async function signOut() {

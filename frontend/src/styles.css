@@ -608,3 +608,19 @@ aside::-webkit-scrollbar-thumb { background: var(--edge-dark); border-radius: 4p
 .morning strong { font: 750 20px/1.2 var(--display); }
 .morning small { margin-top: 4px; font-size: 15px; overflow-wrap: anywhere; }
 .morning [role=alert] { flex-basis: 100%; margin: 0; }
+
+/* The payment link under a message, and the UPI ID it pays to. */
+.pay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 4px 0 12px; font-size: 15px; }
+.pay-row label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.pay-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--violet); }
+.pay-row input[type=number] { width: 120px; color: var(--ink); }
+.pay-row a { text-underline-offset: 4px; color: inherit; }
+.smart .pay-row [role=alert] { color: var(--lime); }
+.pay-add { margin: 4px 0 12px; }
+.pay-setup form { display: flex; flex: 1; flex-wrap: wrap; align-items: end; gap: 12px; }
+.pay-setup label { flex: 1 1 240px; }
+.pay-setup input { width: 100%; margin-top: 8px; color: var(--ink); }
+.pay-setup form small { flex-basis: 100%; margin: 0; }
+.pay-setup a { color: inherit; text-underline-offset: 3px; }
+.pay-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.smart .pay-setup { border-color: var(--edge-dark); }

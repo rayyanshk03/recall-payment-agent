@@ -6,6 +6,8 @@ import { fromShop, today } from './store.js'
 import { adviseWithShop } from './lessons.js'
 import Reply from './Reply.jsx'
 import { post } from './api.js'
+import { entry } from './pay.js'
+import { usePayLink } from './PayLink.jsx'
 import { whatsapp } from './people.js'
 import { behaviourScore } from './score.js'
 import { whatIf, worksFor } from './analytics.js'
@@ -107,7 +109,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
           <>
             {memory && <PlanNote decision={decide(customer, today)} />}
             {invoice && !advice && <section className="panel muted">Recall is thinking…</section>}
-            {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} phone={customer.phone} />}
+            {advice && <Advice key={`${memory} ${advice.message}`} source={source} advice={advice} memory={memory} onSent={onAdd} onEdit={onEdit} invoiceId={invoice.id} customer={customer} phone={customer.phone} />}
             {invoice && <Reply customer={customer} invoiceId={invoice.id} onAdd={onAdd} onDetails={(set) => onChange(customer.id, set)} ai={backend.ai} />}
             {backend.memory && <Ask key={customer.id} customer={customer} />}
           </>
@@ -241,21 +243,22 @@ function useAdvice(customer, customers, memory, backend, synced) {
   return result.key === key ? result : { advice: null }
 }
 
-function Advice({ advice, source, memory, invoiceId, phone, onSent, onEdit }) {
+function Advice({ advice, source, memory, customer, invoiceId, phone, onSent, onEdit }) {
   const [tone, setTone] = useState('Friendly')
   const [text, setText] = useState(advice.message)
   const [note, setNote] = useState('')
+  const pay = usePayLink(customer, advice)
 
   const pick = (next) => {
     setTone(next)
     setText(next === 'Firm' ? `${advice.message.replace(/^Hi /, 'Dear ')} Please confirm by today.` : advice.message)
   }
-  const copy = () => navigator.clipboard.writeText(text).then(() => setNote('Copied'), () => setNote('Could not copy'))
+  const copy = () => navigator.clipboard.writeText(pay.add(text)).then(() => setNote('Copied'), () => setNote('Could not copy'))
   const subject = `${invoiceId}: ${advice.title}`
-  const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
+  const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(pay.add(text))}`
   const sent = () => {
     if (memory) onEdit(advice.message, text)
-    onSent({ date: today, type: 'message', invoice_id: invoiceId, text: `Sent: ${text}`, strategy: (advice.strategy ?? advice.title).slice(0, 60) })
+    onSent({ date: today, type: 'message', invoice_id: invoiceId, text: entry(`Sent: ${text}`, pay.note), strategy: (advice.strategy ?? advice.title).slice(0, 60) })
     setNote('Saved to history')
   }
   const dismiss = () => {
@@ -280,6 +283,7 @@ function Advice({ advice, source, memory, invoiceId, phone, onSent, onEdit }) {
       </div>
       <small className="source">{source}{advice.style_edits > 0 && `. In your style, from ${advice.style_edits} ${advice.style_edits === 1 ? 'edit' : 'edits'}`}</small>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows="3" aria-label="Message" />
+      {pay.row}
       <p className="muted">{advice.reason}</p>
       {advice.confidence && (
         <div className="plan">
@@ -307,7 +311,7 @@ function Advice({ advice, source, memory, invoiceId, phone, onSent, onEdit }) {
       )}
       <div className="actions">
         <button className="primary" onClick={copy}>Copy</button>
-        <a className="secondary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+        <a className="secondary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(pay.add(text))}`} target="_blank" rel="noreferrer">
           Open in WhatsApp
         </a>
         <a className="secondary" href={mailto}>Open in email</a>

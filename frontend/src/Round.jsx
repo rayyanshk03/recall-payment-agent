@@ -4,6 +4,8 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Check, Play } from 'lucide-react'
 import { formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
+import { entry } from './pay.js'
+import { usePayLink } from './PayLink.jsx'
 import { tidyPhone, whatsapp } from './people.js'
 import { owedLabel, planRound } from './round.js'
 import { adviseWithShop } from './lessons.js'
@@ -63,12 +65,12 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
     setCurrent(null)
   }
 
-  const approve = (item, text) => {
+  const approve = (item, text, extra = '') => {
     const { customer, advice, decision } = item
     const call = decision.action === 'call'
     if (!call) onEdit(advice.message, text)
     const said = text.replace(/^Call script: "(.*)"$/, '$1')
-    onRecord(customer.id, { date: today, type: 'message', invoice_id: openInvoice(customer).id, text: `${call ? 'Called' : 'Sent'}: ${said}`.slice(0, 500), strategy: (advice.strategy ?? advice.title).slice(0, 60) })
+    onRecord(customer.id, { date: today, type: 'message', invoice_id: openInvoice(customer).id, text: entry(`${call ? 'Called' : 'Sent'}: ${said}`, extra), strategy: (advice.strategy ?? advice.title).slice(0, 60) })
     setRound((r) => ({ ...r, items: r.items.map((i) => (i.customer.id === customer.id ? { ...i, done: true } : i)) }))
   }
 
@@ -121,7 +123,7 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
           </div>
           <div className="lane" key={lane} role="tabpanel">
             {of(lane).length === 0 && <p className="muted">Nobody here today.</p>}
-            {of(lane).map((item) => <Card key={item.customer.id} item={item} onApprove={(text) => approve(item, text)} onOpen={() => onOpen(item.customer.id)} />)}
+            {of(lane).map((item) => <Card key={item.customer.id} item={item} onApprove={(text, extra) => approve(item, text, extra)} onOpen={() => onOpen(item.customer.id)} />)}
           </div>
         </>
       )}
@@ -133,6 +135,7 @@ function Card({ item, onApprove, onOpen }) {
   const { customer, decision, advice, done } = item
   const [text, setText] = useState(advice?.message ?? '')
   const phone = (customer.phone ?? '').replace(/\D/g, '')
+  const pay = usePayLink(customer, advice)
   return (
     <motion.article className={done ? 'done' : ''} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
       <button className="lane-name" onClick={onOpen}>
@@ -142,6 +145,7 @@ function Card({ item, onApprove, onOpen }) {
       <div>
         <h3>{advice?.title ?? decision.reason}</h3>
         {advice && (done || decision.action === 'call' ? <blockquote>{text}</blockquote> : <textarea className="draft" value={text} maxLength="480" onChange={(e) => setText(e.target.value)} aria-label={`Message to ${customer.name}`} />)}
+        {advice && !done && decision.action !== 'call' && pay.row}
         {advice && <p>{advice.reason}</p>}
         {decision.because && !advice && <p>{formatDate(decision.because.date)}: {decision.because.text}</p>}
         {decision.until && <p className="until">Next look: {formatDate(decision.until)}</p>}
@@ -154,7 +158,7 @@ function Card({ item, onApprove, onOpen }) {
         </div>
       ) : (
         <div className="lane-actions">
-          <a className="primary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => onApprove(text)}>Approve in WhatsApp</a>
+          <a className="primary" href={`https://wa.me/${whatsapp(phone)}?text=${encodeURIComponent(pay.add(text))}`} target="_blank" rel="noreferrer" onClick={() => onApprove(text, pay.note)}>Approve in WhatsApp</a>
           <small>{advice.style_edits ? `In your style, from ${advice.style_edits} ${advice.style_edits === 1 ? 'edit' : 'edits'}` : advice.source}</small>
         </div>
       ))}

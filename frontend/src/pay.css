@@ -1,0 +1,20 @@
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; background: #f4f2ec; color: #141518; font: 18px/1.5 system-ui, sans-serif; }
+#pay { display: grid; gap: 22px; max-width: 480px; margin: 0 auto; padding: 0 20px 56px; }
+#pay > h1:first-child { margin-top: 64px; }
+header { margin: 0 -20px; padding: 44px 28px 34px; border-radius: 0 0 90px 0; background: #573eec; color: #fff; overflow-wrap: anywhere; }
+h1 { font: 800 clamp(44px, 15vw, 84px)/1 'Bricolage Grotesque Variable', system-ui, sans-serif; letter-spacing: -0.04em; }
+header h1 { margin: 6px 0 10px; }
+header p:first-child { font-size: 22px; font-weight: 600; }
+.open { display: grid; padding: 20px 28px; border-radius: 28px 28px 70px 28px; background: #d6fe6c; color: #141518; font: 750 26px/1.25 'Bricolage Grotesque Variable', system-ui, sans-serif; text-decoration: none; }
+.open span { font-size: 18px; font-weight: 500; }
+.open:active { background: #c6f04f; }
+section { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.code { width: min(260px, 72vw); padding: 10px; border-radius: 24px; background: #fff; }
+.code svg { display: block; width: 100%; height: auto; }
+.by-hand { padding: 20px; border: 2px solid #e3e1d9; border-radius: 24px; }
+.by-hand strong { font-size: 20px; overflow-wrap: anywhere; user-select: all; }
+button { min-height: 48px; padding: 0 24px; border: 2px solid #141518; border-radius: 99px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.check span { display: block; margin-top: 4px; }
+.example { padding: 18px 22px; border-radius: 24px; background: #ff7a33; font-weight: 600; }
+a:focus-visible, button:focus-visible { outline: 3px solid #141518; outline-offset: 4px; }
