@@ -83,3 +83,20 @@ often, before shops depend on it.
 
 Each account gets its own Hindsight bank, named `<HINDSIGHT_BANK>-<user id>`. The server takes the id from the signed
 token, never from the request. Projects must use asymmetric signing keys, the default for new ones.
+
+## The morning email
+
+Owners can turn on one email a day, such as "3 people to contact today". It has no customer names or amounts. Vercel
+starts `/api/remind` between 7:30 and 8:30 AM in India. Nothing goes out, and the switch stays hidden, until this is done:
+
+1. Make an account at [brevo.com](https://www.brevo.com), verify the address the email comes from, and create an API key.
+   With an ordinary Gmail address as the sender, some emails may land in spam. A domain of your own fixes that.
+2. In **Supabase, Project Settings, API Keys**, create a *secret* key.
+3. In **Vercel, Settings, Environment Variables**, for Production only, add these and redeploy:
+   - `BREVO_API_KEY`: the key from step 1.
+   - `REMINDER_FROM`: the verified address.
+   - `SUPABASE_SECRET_KEY`: the key from step 2. It can read every shop, so never give it a name that starts with `VITE_`.
+   - `CRON_SECRET`: a long random password, letters and numbers only. Vercel sends it, so nobody else can start the emails.
+4. In the Supabase **SQL Editor**, run [`database/reminders.sql`](database/reminders.sql) once. The switch now shows on **Today**.
+5. Turn it on in your own shop, then in **Vercel, Settings, Cron Jobs**, press **Run** to send today's email now.
+   The log says how many were sent. Each shop gets one email a day at most, so turn the switch off and on to test again.

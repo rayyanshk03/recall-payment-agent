@@ -13,6 +13,15 @@ const wantsShop = () => {
 }
 
 const params = new URLSearchParams(window.location.search)
+// The morning email opens the owner's shop, whichever one this browser showed last.
+if (params.has('mine')) {
+  try {
+    localStorage.setItem('recall-ledger', 'mine')
+  } catch {
+    /* storage unavailable: the demo opens */
+  }
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+}
 const returning = params.has('code') || params.has('error')
 
 // Visitors to the demo never download the sign-in code.
@@ -96,6 +105,23 @@ export const remote = {
   swap: async (id, version, doc) => (await answer((await table()).update({ doc, version: version + 1 }).eq('id', id).eq('version', version).select('id'))).length === 1,
   remove: async (ids) => {
     for (let i = 0; i < ids.length; i += 50) await answer((await table()).delete().in('id', ids.slice(i, i + 50)))
+  },
+}
+
+// The morning email. A row in the table means the owner asked for it.
+export const reminder = {
+  get: async () => {
+    await token()
+    return (await answer((await supabase()).from('reminders').select('owner'))).length > 0
+  },
+  set: async (on) => {
+    await token()
+    const rows = (await supabase()).from('reminders')
+    try {
+      await answer(on ? rows.insert({ owner: account.id }) : rows.delete().eq('owner', account.id))
+    } catch (error) {
+      if (error.code !== '23505') throw error // already on, from another phone
+    }
   },
 }
 

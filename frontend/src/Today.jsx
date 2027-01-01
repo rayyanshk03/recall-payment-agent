@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import Headline from './Headline.jsx'
+import Reminder from './Reminder.jsx'
 import { formatDate, rupees } from './advice.js'
 import { collectedInMonth, promises } from './history.js'
 import { outlook, pakka } from './pakka.js'
@@ -29,18 +30,19 @@ export default function Today({ customers, onOpen, onRound }) {
       <Headline
         title="Money waiting"
         value={rupees(sum(customers))}
-        text={`${open.length} open bills. ${rupees(sum(customers.filter(isOverdue)))} is overdue, and ${rupees(collectedInMonth(customers, today))} came in this month.`}
+        text={`${open.length} open ${open.length === 1 ? 'bill' : 'bills'}. ${rupees(sum(customers.filter(isOverdue)))} is overdue, and ${rupees(collectedInMonth(customers, today))} came in this month.`}
       />
 
       {plan.length > 0 && (
         <button className="round-call" onClick={onRound}>
           <span>
             <strong>{contact ? `${contact} ${contact === 1 ? 'person' : 'people'} to contact today` : 'Nobody to chase today'}</strong>
-            <small>Recall says leave the other {doing('wait')} alone for now.</small>
+            {doing('wait') > 0 && <small>Recall says leave {contact ? 'the other ' : ''}{doing('wait')} alone for now.</small>}
           </span>
           <ArrowRight size={44} />
         </button>
       )}
+      <Reminder />
 
       <section className="plain-list">
         <h3>Promised next</h3>
