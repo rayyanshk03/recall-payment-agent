@@ -105,7 +105,7 @@ money by a date that had passed, and said an invoice was attached when it was no
 | Server | Python, FastAPI |
 | Memory | Hindsight |
 | AI models | Groq: `gpt-oss-120b`, then `qwen3.8-27b` and `gpt-oss-20b` |
-| Hosting | Vercel and Railway |
+| Hosting | Vercel |
 
 ## Run it yourself
 

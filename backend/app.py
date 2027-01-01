@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from groq import AsyncGroq
 from hindsight_client import Hindsight
@@ -374,3 +375,8 @@ async def ask(body: AskIn, request: Request, owner: Owner):
 site = Path(__file__).parent.parent / "frontend" / "dist"
 if site.is_dir():
     app.mount("/", StaticFiles(directory=site, html=True), name="site")
+elif origins and origins[0] != "*":
+    # On its own, the server has no pages. Someone who opens its address is sent to the website.
+    @app.get("/", include_in_schema=False)
+    def home():
+        return RedirectResponse(origins[0])
