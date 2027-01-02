@@ -16,6 +16,7 @@ import Ask from './Ask.jsx'
 import PakkaMeter from './PakkaMeter.jsx'
 import PromiseTracker from './PromiseTracker.jsx'
 import ConflictBanner from './ConflictBanner.jsx'
+import Statement from './Statement.jsx'
 import EditCustomer from './EditCustomer.jsx'
 import { Bills, Records, Timeline } from './Profile.jsx'
 import { LOCALE, hindi, lang, t } from './i18n.js'
@@ -65,6 +66,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
   const { advice, source } = useAdvice(customer, customers, memory, backend, synced)
   const [tab, setTab] = useState('action')
   const [editing, setEditing] = useState(false)
+  const [slip, setSlip] = useState(false)
 
   return (
     <>
@@ -77,6 +79,7 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
             {invoice ? t('{bill} · {amount} · due {date}', { bill: invoice.id, amount: rupees(balance(invoice)), date: formatDate(invoice.due_date) }) : t('Fully paid')}
           </p>
           {openBills(customer).length > 1 && <p>{t(overdue(customer) ? '{n} unpaid bills, {total} in all. {late} is overdue.' : '{n} unpaid bills, {total} in all. This one is due first.', { n: openBills(customer).length, total: rupees(owed(customer)), late: rupees(overdue(customer)) })}</p>}
+          {!slip && customer.invoices.length > 0 && <button className="secondary slip-open" onClick={() => setSlip(true)}>{t('Send statement')}</button>}
         </div>
         <div className="segment" role="group" aria-label={t('Memory')}>
           {[false, true].map((on) => (
@@ -86,6 +89,8 @@ export default function Customer({ customer, customers, memory, setMemory, onAdd
           ))}
         </div>
       </div>
+
+      {slip && <Statement customer={customer} onClose={() => setSlip(false)} />}
 
       <PakkaMeter customer={customer} today={today} />
 

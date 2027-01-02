@@ -1,6 +1,6 @@
 // The payment link that goes under a message, and the UPI ID it pays to.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { asking, callScript, openDispute, rupees } from './advice.js'
+import { asking, callScript, openBills, openDispute, rupees } from './advice.js'
 import { account, upiId } from './auth.js'
 import { askFor, isAmount, isUpi, payLink } from './pay.js'
 import { ledger, owed, shop, today } from './store.js'
@@ -86,12 +86,13 @@ export function UpiSetup({ quiet }) {
 }
 
 // Kept apart from the message, so the AI learns the owner's words and never sees the link.
-export function usePayLink(customer, advice) {
+// `full` is for a statement, which asks for everything that is owed.
+export function usePayLink(customer, advice, full = false) {
   const ready = !!useUpi() || demo
   const ask = asking(customer, today)
   const bill = ask?.bills[0]
   const left = owed(customer) // the owner may ask for more than is due, never more than is owed
-  const start = bill ? askFor(advice, ask.amount) : 0
+  const start = !bill ? 0 : full ? left : askFor(advice, ask.amount)
   // Nobody asks for money in the middle of a dispute, and a link cannot be read out on a call.
   const fits = !!bill && !openDispute(customer, bill) && !callScript(advice?.message)
   const [on, setOn] = useState(fits)
@@ -102,7 +103,7 @@ export function usePayLink(customer, advice) {
   }, [fits, start])
 
   const good = isAmount(amount) && Number(amount) <= left
-  const link = bill && ready && good ? linkFor(Number(amount), ask.bills.length > 1 ? '' : bill.id) : ''
+  const link = bill && ready && good ? linkFor(Number(amount), (full ? openBills(customer) : ask.bills).length > 1 ? '' : bill.id) : ''
   const used = on && !!link
   const row = !bill ? null : !ready ? <UpiSetup quiet /> : (
     <div className="pay-row">
