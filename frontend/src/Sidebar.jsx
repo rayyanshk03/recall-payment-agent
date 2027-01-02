@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { ChevronUp, Download, LogOut, Plus, RefreshCw, RotateCcw } from 'lucide-react'
 import { closeShop, exportCsv, ledger, shop, switchLedger } from './store.js'
 import { account, signOut } from './auth.js'
+import { clearShared } from './share.js'
 import { Eyes } from './Shapes.jsx'
 import { Tongue } from './Say.jsx'
 import { t } from './i18n.js'
@@ -22,7 +23,9 @@ export default function Sidebar({ view, setView, customers, backend, notice, sav
   const { left, failed } = saving
   const online = left ? (failed ? t(left === 1 ? '{n} change waiting to be saved online' : '{n} changes waiting to be saved online', { n: left }) : t('Saving…')) : failed ? t('Not connected. Showing your last copy') : ''
   const leave = async () => {
-    if (await closeShop()) signOut().finally(() => switchLedger('demo'))
+    if (!(await closeShop())) return
+    await clearShared()
+    signOut().finally(() => switchLedger('demo'))
   }
   return (
     <aside>

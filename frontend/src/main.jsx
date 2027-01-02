@@ -1,3 +1,4 @@
+import './install.js' // first, so Chrome's offer to install is not missed
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans'

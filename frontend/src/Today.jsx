@@ -2,6 +2,8 @@ import { ArrowRight } from 'lucide-react'
 import Headline from './Headline.jsx'
 import Sale from './Sale.jsx'
 import Reminder from './Reminder.jsx'
+import Install from './Install.jsx'
+import { Paste } from './Shared.jsx'
 import { UpiSetup } from './PayLink.jsx'
 import { formatDate, openBills, rupees } from './advice.js'
 import { collectedInMonth, promises } from './history.js'
@@ -14,7 +16,7 @@ import { Say } from './Say.jsx'
 
 const sum = (list) => list.reduce((s, c) => s + owed(c), 0)
 
-export default function Today({ customers, onSale, onOpen, onRound }) {
+export default function Today({ customers, onSale, onOpen, onRound, onPaste }) {
   const open = customers.flatMap(openBills)
   const plan = planRound(customers, today)
   const doing = (action) => plan.filter((p) => p.decision.action === action).length
@@ -38,6 +40,7 @@ export default function Today({ customers, onSale, onOpen, onRound }) {
       />
 
       <Sale customers={customers} onSale={onSale} onOpen={onOpen} />
+      {open.length > 0 && <Paste onPaste={onPaste} />}
 
       {plan.length > 0 && (
         <button className="round-call" onClick={onRound}>
@@ -48,6 +51,7 @@ export default function Today({ customers, onSale, onOpen, onRound }) {
           <ArrowRight size={44} />
         </button>
       )}
+      <Install />
       <Reminder />
       <UpiSetup />
 

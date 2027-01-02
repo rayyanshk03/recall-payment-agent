@@ -1,5 +1,5 @@
 // What the customer said, typed or pasted: a WhatsApp reply or a whole email. Recall suggests, the owner saves.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatDate, rupees } from './advice.js'
 import { post } from './api.js'
 import { LONGEST, accepted, byRules, hideNumbers, ownWords, savedBefore, sentOn, suggest } from './letter.js'
@@ -38,13 +38,13 @@ function Row({ row, before, onChange }) {
   )
 }
 
-export default function Reply({ customer, invoiceId, onAdd, onDetails, ai }) {
+export default function Reply({ customer, invoiceId, onAdd, onDetails, ai, start = '', onDone }) {
   const [hint, setHint] = useState('')
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState(null) // what was found, waiting for the owner
   const [type, setType] = useState('reply')
-  const [text, setText] = useState('')
-  const [written, setWritten] = useState(today)
+  const [text, setText] = useState(start)
+  const [written, setWritten] = useState(() => sentOn(start, today) ?? today)
   const [amount, setAmount] = useState('')
   const [due, setDue] = useState('')
   const paying = type === 'payment'
@@ -78,11 +78,20 @@ export default function Reply({ customer, invoiceId, onAdd, onDetails, ai }) {
     setRows(list)
   }
 
+  // Came in from WhatsApp with its customer already chosen, so it is read straight away.
+  const started = useRef(false)
+  useEffect(() => {
+    if (!start || started.current) return
+    started.current = true
+    read()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const save = (e) => {
     e.preventDefault()
     const { events, set } = accepted(rows, { invoiceId, movedFrom: before && written >= before.date ? before.promise_date : undefined })
     if (Object.keys(set).length) onDetails(set)
     if (events.length) onAdd(events)
+    if (onDone) return onDone()
     clear()
     setHint(t('Saved.'))
   }
@@ -91,6 +100,7 @@ export default function Reply({ customer, invoiceId, onAdd, onDetails, ai }) {
     if (!ready) return
     const note = paying ? [`Paid ${rupees(Number(amount))}.`, text.trim()].join(' ').trim() : text.trim()
     onAdd({ date: written, type, invoice_id: invoiceId, text: note, ...(paying && { amount: Number(amount) }), ...(promising && { promise_date: due }) })
+    if (onDone) return onDone()
     clear()
     setHint(t('Saved.'))
   }

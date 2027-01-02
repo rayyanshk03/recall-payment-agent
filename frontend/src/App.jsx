@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ledger, locked, newBill, newCustomer, unreachable, shopId, useCustomers, useEdits, today, writerId } from './store.js'
 import { forMemory, lessons } from './lessons.js'
 import { post, useBackend } from './api.js'
@@ -13,6 +13,8 @@ import Analytics from './Analytics.jsx'
 import MemoryTest from './MemoryTest.jsx'
 import Game from './Game.jsx'
 import VoiceAgent from './VoiceAgent.jsx'
+import Shared from './Shared.jsx'
+import { takeShared } from './share.js'
 import SignIn, { Unreachable } from './SignIn.jsx'
 import { account } from './auth.js'
 import { spread, withDate } from './ledger.js'
@@ -28,6 +30,14 @@ export default function App() {
   const backend = useBackend()
   const [synced, setSynced] = useState(0) // bumps when Hindsight has new memories
   const [notice, setNotice] = useState('')
+  const [shared, setShared] = useState(null) // { text, name } from WhatsApp
+  const receive = (got) => {
+    setShared(got)
+    setView('shared')
+  }
+  useEffect(() => {
+    if (ledger === 'mine' && !locked && !unreachable) takeShared().then((got) => got && receive(got))
+  }, [])
 
   // Takes one event, or several that came together, such as a payment and a promise for the rest.
   const record = (id, said) => {
@@ -168,6 +178,8 @@ export default function App() {
         <VoiceAgent customers={customers} onRecord={record} onNavigate={setView} />
         {view === 'list' ? (
           <Customers customers={customers} onOpen={setView} />
+        ) : view === 'shared' && shared ? (
+          <Shared shared={shared} customers={customers} backend={backend} onImport={importChat} onAdd={record} onDetails={edit} onOpen={setView} onCancel={() => setView('today')} />
         ) : view === 'add' ? (
           <AddCustomer customers={customers} backend={backend} onImport={importChat} onAdd={addCustomer} onOpen={setView} onCancel={() => setView('today')} />
         ) : view === 'round' ? (
@@ -183,7 +195,7 @@ export default function App() {
         ) : customer ? (
           <Customer key={customer.id} customer={customer} customers={customers} memory={memory} setMemory={setMemory} onAdd={(e) => record(customer.id, e)} onEdit={learnStyle} onChange={edit} onRedate={(event, day) => correctDay(customer.id, event, day)} onRemove={remove} backend={backend} synced={synced} />
         ) : (
-          <Today customers={customers} onSale={addSale} onOpen={setView} onRound={() => setView('round')} />
+          <Today customers={customers} onSale={addSale} onOpen={setView} onRound={() => setView('round')} onPaste={(text) => receive({ text, name: '' })} />
         )}
         <footer>{backend.ai ? t('AI suggestions can be wrong. Read before you send.') : t('Offline preview: suggestions come from fixed rules, not AI.')}</footer>
       </main>

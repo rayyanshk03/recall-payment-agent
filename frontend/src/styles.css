@@ -669,3 +669,17 @@ aside::-webkit-scrollbar-thumb { background: var(--edge-dark); border-radius: 4p
 .slip-send small { color: inherit; }
 .slip .pay-setup { border-color: #ffffff66; }
 @media (max-width: 800px) { .slip { border-radius: 28px; } }
+
+/* From WhatsApp: the paste button, and choosing who wrote it */
+.paste-in { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 12px 20px; border: 2px solid var(--ink); border-radius: 20px; text-align: left; transition: background 0.2s; }
+.paste-in:hover { background: var(--lime); }
+.paste-in svg { flex: none; }
+.paste-in strong, .paste-in small { display: block; }
+.paste-in strong { font: 750 18px/1.25 var(--display); }
+.paste-in small { font-size: 14px; }
+.shared-in { display: grid; gap: 14px; }
+.shared-in h3 { margin: 6px 0 0; font-size: 26px; }
+.shared-in textarea, .shared-in input { width: 100%; padding: 14px 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); font-size: 16px; }
+.shared-list .task { min-height: 60px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 16px; }
+.shared-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 16px; }
+.shared-who strong { font: 750 24px/1.2 var(--display); }

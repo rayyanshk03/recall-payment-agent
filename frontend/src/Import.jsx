@@ -5,6 +5,7 @@ import { Upload } from 'lucide-react'
 import { formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
 import { newCustomer, shop, today } from './store.js'
+import { readChatFile } from './share.js'
 import { MOST_LINES, alreadySaved, guessCustomer, matchKnown, mergeChat, parseChat, readByRules, sampleChat, withMissed } from './whatsapp.js'
 import { t } from './i18n.js'
 import { Say } from './Say.jsx'
@@ -29,10 +30,11 @@ const meaning = (e) =>
       : e.type === 'message' ? t(e.strategy ?? '')
         : e.derived ? t('Worked out from the dates') : ''
 
-export default function Import({ customers, backend, onSave }) {
-  const [raw, setRaw] = useState('')
-  const [fileName, setFileName] = useState('')
+export default function Import({ customers, backend, onSave, start }) {
+  const [raw, setRaw] = useState(start?.text ?? '')
+  const [fileName, setFileName] = useState(start?.name ?? '')
   const [who, setWho] = useState('')
+  const [unread, setUnread] = useState(false) // a file with no chat in it
   const [found, setFound] = useState(null) // { events, by, skipped: Set of indexes }
   const [busy, setBusy] = useState('')
 
@@ -43,6 +45,7 @@ export default function Import({ customers, backend, onSave }) {
 
   const load = (text, name = '') => {
     setRaw(text)
+    setUnread(!!name && !text.trim())
     setFileName(name)
     setWho('')
     setFound(null)
@@ -78,9 +81,10 @@ export default function Import({ customers, backend, onSave }) {
         <h3>{t('Paste a WhatsApp chat')}</h3>
         <p>{t('In WhatsApp, open the chat, choose Export chat, then Without media. Recall finds the promises, payments and reasons.')}</p>
         <textarea rows="5" value={raw} onChange={(e) => load(e.target.value)} aria-label={t('WhatsApp chat')} placeholder={t('12/12/26, 7:45 pm - Sanjay: Friday pakka bhai')} />
+        {unread && <p role="alert">{t('No chat was found in that file.')}</p>}
         {raw.trim() && <p role="alert">{t('This does not look like an exported chat. Each message should start with its date and time.')}</p>}
         <div className="actions">
-          <label className="primary"><Upload size={18} />{' '}{t('Choose file')}<input type="file" accept=".txt,text/plain" onChange={async (e) => { const file = e.target.files?.[0]; if (file) load(await file.text(), file.name) }} /></label>
+          <label className="primary"><Upload size={18} />{' '}{t('Choose file')}<input type="file" accept=".txt,.zip,text/plain,application/zip" onChange={async (e) => { const file = e.target.files?.[0]; if (file) load(await readChatFile(file), file.name) }} /></label>
           <button className="secondary" onClick={() => load(sampleChat(today))}>{t('Try a sample chat')}</button>
         </div>
       </section>
