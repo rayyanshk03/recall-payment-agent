@@ -1,19 +1,7 @@
 // The morning email: "3 people to contact today". Vercel calls this once a day (see vercel.json).
 // It goes only to shops that asked, and never names a customer.
-import { timingSafeEqual } from 'node:crypto'
 import { planRound } from '../src/round.js'
-import { answer, database, escape } from './_shared.js'
-
-const PAGE = 500
-
-async function everything(query) {
-  const list = []
-  for (let from = 0; ; from += PAGE) {
-    const rows = await answer(query().range(from, from + PAGE - 1))
-    list.push(...rows)
-    if (rows.length < PAGE) return list
-  }
-}
+import { allowed, answer, database, escape, everything } from './_shared.js'
 
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`
 
@@ -43,7 +31,7 @@ export function letter(customers, today, { shop, site, stop }) {
 }
 
 // True when the email service took it, false when it refused. Throws when nobody can tell.
-async function brevo({ to, subject, html }) {
+export async function brevo({ to, subject, html }) {
   const response = await fetch(process.env.BREVO_URL ?? 'https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
@@ -68,13 +56,6 @@ async function remind(db, { owner, stop, sent_on: before }, today, site) {
   if (await brevo({ to: data.user.email, ...mail })) return 'sent'
   await answer(db.from('reminders').update({ sent_on: before }).eq('owner', owner))
   return 'failed'
-}
-
-const allowed = (request) => {
-  const secret = process.env.CRON_SECRET
-  const given = Buffer.from(request.headers.get('authorization') ?? '')
-  const wanted = Buffer.from(`Bearer ${secret}`)
-  return !!secret && given.length === wanted.length && timingSafeEqual(given, wanted)
 }
 
 export async function GET(request) {

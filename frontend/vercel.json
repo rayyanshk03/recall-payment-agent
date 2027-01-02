@@ -6,6 +6,10 @@
   "installCommand": "npm install",
   "crons": [
     {
+      "path": "/api/backup",
+      "schedule": "0 20 * * *"
+    },
+    {
       "path": "/api/remind",
       "schedule": "30 2 * * *"
     }
