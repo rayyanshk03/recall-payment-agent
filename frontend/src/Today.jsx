@@ -36,7 +36,7 @@ export default function Today({ customers, onSale, onOpen, onRound, onPaste }) {
       <Headline
         title={t('Money waiting')}
         value={rupees(sum(customers))}
-        text={t(open.length === 1 ? '{n} open bill. {late} is overdue, and {month} came in this month.' : '{n} open bills. {late} is overdue, and {month} came in this month.', { n: open.length, late: rupees(customers.reduce((s, c) => s + overdue(c), 0)), month: rupees(collectedInMonth(customers, today)) })}
+        text={!customers.length ? t('Start with one person who owes you. Type it below.') : t(open.length === 1 ? '{n} open bill. {late} is overdue, and {month} came in this month.' : '{n} open bills. {late} is overdue, and {month} came in this month.', { n: open.length, late: rupees(customers.reduce((s, c) => s + overdue(c), 0)), month: rupees(collectedInMonth(customers, today)) })}
       />
 
       <Sale customers={customers} onSale={onSale} onOpen={onOpen} />

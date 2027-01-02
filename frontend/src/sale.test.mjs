@@ -43,9 +43,14 @@ for (const [said, dueDate] of [
   ['20 jan', '2027-01-20'], ['20jan', '2027-01-20'], ['20 जनवरी', '2027-01-20'], ['Jan 20', '2027-01-20'], ['20/1', '2027-01-20'], ['20/01/27', '2027-01-20'], ['20-1-2027', '2027-01-20'], ['2027-01-20', '2027-01-20'],
   ['20 tarikh', '2027-01-20'], ['20 तारीख', '2027-01-20'], ['5th', '2027-01-05'], ['1 hafte', '2027-01-08'], ['ek hafta', '2027-01-08'], ['do hafte', '2027-01-15'], ['दो हफ़्ते', '2027-01-15'], ['2 weeks', '2027-01-15'],
   ['15 days', '2027-01-16'], ['15 दिन में', '2027-01-16'], ['next week', '2027-01-08'], ['agle hafte', '2027-01-08'], ['1 mahine', '2027-02-01'], ['next month', '2027-02-01'], ['month end', '2027-01-31'],
-]) is(`Ramesh 500 ${said}`, { who: 'r', amount: 500, dueDate })
+  // Old debts, the first thing a new shop types in.
+  ['pichle somvar', '2026-12-28'], ['last friday', '2026-12-25'], ['पिछले सोमवार', '2026-12-28'], ['pichle hafte', '2026-12-25'], ['last month', '2026-12-01'], ['पिछले महीने', '2026-12-01'], ['yesterday', '2026-12-31'],
+  ['10 din pehle', '2026-12-22'], ['10 दिन पहले', '2026-12-22'], ['2 hafte purana', '2026-12-18'], ['do mahine pehle', '2026-11-01'], ['10 days ago', '2026-12-22'], ['20 dec', '2026-12-20'], ['20 दिसंबर', '2026-12-20'], ['20/12', '2026-12-20'], ['20 dec 2027', '2027-12-20'],
+]) is(`Ramesh 500 ${said}`, { who: 'r', amount: 500, dueDate, item: '' })
 assert.equal(readSale('Ramesh 500 1 month', shop, '2027-01-31').dueDate, '2027-02-28', 'February is short')
-assert.equal(readSale('Ramesh 500 20/1', shop, '2027-01-25').dueDate, '2028-01-20')
+assert.equal(readSale('Ramesh 500 20/1', shop, '2027-01-25').dueDate, '2027-01-20', 'five days late, not a year away')
+assert.equal(readSale('Ramesh 500 10/1', shop, '2026-12-25').dueDate, '2027-01-10')
+assert.equal(readSale('Ramesh 500 10 jan', shop, '2026-12-25').dueDate, '2027-01-10')
 is('Ramesh 500 31/2', { dueDate: '' })
 
 // People. Anything unclear is asked, never guessed.

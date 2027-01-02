@@ -24,7 +24,7 @@ export default function App() {
   const { customers, addEvents, addBill, removeBill, saveCustomer, editCustomer, redate, removeCustomer, reset, older, claimOlder, saving } = useCustomers()
   const { edits, addEdit, forget } = useEdits()
   // A page name or a customer id. #desk/learn opens a page directly.
-  const [view, setView] = useState(() => window.location.hash.split('/')[1] || (customers.length ? 'today' : 'add'))
+  const [view, setView] = useState(() => window.location.hash.split('/')[1] || 'today')
   const [round, setRound] = useState(null) // kept here so leaving the page does not lose the approvals
   const [memory, setMemory] = useState(true)
   const backend = useBackend()
@@ -154,7 +154,7 @@ export default function App() {
     reset()
     forget()
     setRound(null)
-    setView(ledger === 'demo' ? 'today' : 'add')
+    setView('today')
   }
 
   const customer = customers.find((c) => c.id === view)

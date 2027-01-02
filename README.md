@@ -155,7 +155,9 @@ cd frontend && npm test
 - **Groq's free plan is small**, about 100 requests a day for each model.
 - **A payment after a message is not proof** that the message caused it.
 
-**Next:** an online database and backup, then a trial with real shopkeepers.
+Each shop's customers and bills are saved online and backed up every night. Recall installs on a phone like an app, and on Android it takes exported chats straight from WhatsApp's share menu.
+
+**Next:** a one-week trial with a real shopkeeper.
 
 ## Team
 

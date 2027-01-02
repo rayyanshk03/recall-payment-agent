@@ -75,6 +75,7 @@ export default function Sale({ customers, onSale, onOpen }) {
           <label>{t('Amount (₹)')}<input type="number" inputMode="decimal" min="1" step="any" value={amount} onChange={(e) => fix({ amount: e.target.value })} /></label>
           <label>{t('Due date')}<input type="date" value={dueDate} onChange={(e) => fix({ dueDate: e.target.value })} /></label>
           <button className="primary" disabled={!ready}>{t('Save')}</button>
+          {ready && dueDate < today && <small role="status">{t('That day has passed, so this bill is already late.')}</small>}
           {(read.item || (!read.dueDate && !fixed.dueDate)) && (
             <small>{[read.item && t('For: {item}.', { item: read.item }), !read.dueDate && !fixed.dueDate && t(days === 1 ? 'No day typed, so {n} day from today.' : 'No day typed, so {n} days from today.', { n: days })].filter(Boolean).join(' ')}</small>
           )}

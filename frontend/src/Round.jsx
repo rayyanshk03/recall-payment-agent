@@ -99,8 +99,9 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
             </motion.div>
           ) : finished ? (
             <div>
-              <strong>{t('{a} reminders became {b} messages', { a: overdue, b: of('send').length })}</strong>
-              <p>{t('A reminder app would text all {n} overdue customers the same line.', { n: overdue })}</p>
+              {/* A small shop often has nobody to leave out, so there is nothing to compare. */}
+              <strong>{of('send').length < overdue ? t('{a} reminders became {b} messages', { a: overdue, b: of('send').length }) : !of('send').length ? t('Nobody to chase today') : t(of('send').length === 1 ? '{n} message ready' : '{n} messages ready', { n: of('send').length })}</strong>
+              {of('send').length < overdue ? <p>{t('A reminder app would text all {n} overdue customers the same line.', { n: overdue })}</p> : of('send').length > 0 && <p>{t('Read each one before you send it.')}</p>}
               <button className="secondary" onClick={start}>{t('Run it again')}</button>
             </div>
           ) : (

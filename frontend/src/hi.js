@@ -656,4 +656,9 @@ export const HI = {
   'Find a name': 'नाम खोजें',
   'Nobody who owes you money matches.': 'इस नाम का कोई नहीं मिला जिस पर पैसा बाकी हो।',
   'Choose a name and the text goes to Groq to be read, without phone numbers. Nothing is saved until you confirm.': 'नाम चुनते ही यह पढ़ने के लिए Groq के पास जाता है, फ़ोन नंबर हटाकर। आपके हाँ कहने तक कुछ सेव नहीं होता।',
+  'That day has passed, so this bill is already late.': 'वह तारीख निकल चुकी है, इसलिए यह बिल पहले से लेट है।',
+  'Start with one person who owes you. Type it below.': 'किसी एक से शुरू करें जिस पर उधार बाकी है। नीचे लिखें।',
+  '{n} message ready': '{n} मैसेज तैयार है',
+  '{n} messages ready': '{n} मैसेज तैयार हैं',
+  'Read each one before you send it.': 'भेजने से पहले हर मैसेज पढ़ लें।',
 }

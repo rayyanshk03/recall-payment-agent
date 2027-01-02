@@ -6,7 +6,7 @@ const DAYS_TO_PAY = 15 // when no day is given and the customer has no usual one
 
 // Hindi words that carry a meaning, in the spelling the patterns below use.
 const WORDS = {
-  aaj: 'आज', kal: 'कल', parso: 'परसों|परसो', din: 'दिन|दिनों', hafte: 'हफ्ते|हफ्ता|हफ्तों', mahine: 'महीने|महीना|महीनों', agle: 'अगले', tarikh: 'तारीख',
+  aaj: 'आज', kal: 'कल', parso: 'परसों|परसो', din: 'दिन|दिनों', hafte: 'हफ्ते|हफ्ता|हफ्तों', mahine: 'महीने|महीना|महीनों', agle: 'अगले', pichle: 'पिछले|पिछला', pehle: 'पहले|पुराना|पुराने', tarikh: 'तारीख',
   hazar: 'हजार', lakh: 'लाख', sau: 'सौ', rs: 'रुपये|रुपए|रुपया|रूपये|रु|रू',
   ek: 'एक', do: 'दो', teen: 'तीन', char: 'चार', paanch: 'पांच|पाँच', das: 'दस', pandrah: 'पंद्रह|पन्द्रह', bees: 'बीस',
   monday: 'सोमवार', tuesday: 'मंगलवार', wednesday: 'बुधवार', thursday: 'गुरुवार|गुरूवार', friday: 'शुक्रवार', saturday: 'शनिवार', sunday: 'रविवार|इतवार',
@@ -25,38 +25,56 @@ const addMonths = (date, n) => {
   const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate()
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10)
 }
-// "20/1" has no year: the next time that day comes round.
+// A day with no year is the nearest one. In January, "20 dec" is a bill that is already late, not one for next winter.
+const nearest = (date, today) => (date && addMonths(today, 6) < date ? addMonths(date, -12) : date)
 const shortDate = (words, today) => {
   const [d, m, y] = words.split(/[-/.]/)
   const year = Number(today.slice(0, 4))
   if (y) return readDate(words)
   const here = readDate(`${d}/${m}/${year}`)
-  return here && here < today ? readDate(`${d}/${m}/${year + 1}`) : here
+  if (!here) return here
+  return here < addMonths(today, -6) ? readDate(`${d}/${m}/${year + 1}`) : nearest(here, today)
 }
-const inUnits = (words, today) => {
+const inUnits = (words, today, way = 1) => {
   const [, count, unit] = /^(\w+?)\s*(din|day|haft|week|mahin|month)/i.exec(words)
-  const n = COUNT[count.toLowerCase()] ?? Number(count)
+  const n = (COUNT[count.toLowerCase()] ?? Number(count)) * way
   return /mahin|month/i.test(unit) ? addMonths(today, n) : addDays(today, /haft|week/i.test(unit) ? n * 7 : n)
 }
 const weekday = (words, today) => {
   const said = words.toLowerCase().split(/\s+/).at(-1)
   return dayMeant(Object.entries(WEEKDAYS).find(([, other]) => other.split('|').includes(said))?.[0] ?? said, today)
 }
+// "last Monday" is never today.
+const lastWeekday = (words, today) => {
+  const day = addDays(weekday(words, today), -7)
+  return day < today ? day : addDays(day, -7)
+}
 const said = (pattern) => new RegExp(`(?<![\\w\\u0900-\\u097f])(?:${pattern})(?![\\w\\u0900-\\u097f])`, 'i')
 // Most exact first. Each finds the words for a day, and says which day.
+const UNITS = `(?:\\d{1,3}|${Object.keys(COUNT).join('|')})\\s*(?:dino?|days?|haft[ae]|hafto|weeks?|mahin[ae]|months?)`
+const LAST = '(?:pichh?l[aei]|last)'
+const DAY_NAMES = Object.entries(WEEKDAYS).flat().join('|')
 const WHEN = [
+  [said(`${UNITS}\\s+(?:pehl?e|pahl?e|ago|puran[aei])`), (w, today) => inUnits(w, today, -1)],
+  [said(`${LAST}\\s+(?:haft[ae]|week)`), (_, today) => addDays(today, -7)],
+  [said(`${LAST}\\s+(?:mahin[ae]|month)`), (_, today) => addMonths(today, -1)],
+  [said(`${LAST}\\s+(?:${DAY_NAMES})`), lastWeekday],
+  [said('yesterday'), (_, today) => addDays(today, -1)],
   [said('month\\s+end|mahin[ae]\\s+ke\\s+(?:end|aakhir|akhir)'), (_, today) => dayMeant('month end', today)],
   [said('\\d{4}-\\d{1,2}-\\d{1,2}'), readDate],
   [said('\\d{1,2}([-/.])\\d{1,2}\\1(?:\\d{4}|\\d{2})|\\d{1,2}[-/]\\d{1,2}'), shortDate],
-  [said(`\\d{1,2}(?:st|nd|rd|th)?\\s*(?:of\\s+)?${MONTH}(?:,?\\s+20\\d{2})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+20\\d{2})?`), (w, today) => dayMeant(w.replace(/^(\d+)(?=[a-z]{3})(?!st|nd|rd|th)/i, '$1 ').replace(/\s+/g, ' '), today)],
+  [said(`\\d{1,2}(?:st|nd|rd|th)?\\s*(?:of\\s+)?${MONTH}(?:,?\\s+20\\d{2})?|${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+20\\d{2})?`), (w, today) => {
+    const day = dayMeant(w.replace(/^(\d+)(?=[a-z]{3})(?!st|nd|rd|th)/i, '$1 ').replace(/\s+/g, ' '), today)
+    return /20\d{2}/.test(w) ? day : nearest(day, today)
+  }],
   [said('\\d{1,2}(?:st|nd|rd|th|\\s*(?:tarikh|tareekh|taarikh))'), (w, today) => dayMeant(w.replace(/\s*(tarikh|tareekh|taarikh)/i, ' tarikh'), today)],
-  [said(`(?:\\d{1,3}|${Object.keys(COUNT).join('|')})\\s*(?:dino?|days?|haft[ae]|hafto|weeks?|mahin[ae]|months?)`), inUnits],
+  [said(UNITS), (w, today) => inUnits(w, today)],
   [said('(?:agle|next)\\s+(?:haft[ae]|week)'), (_, today) => addDays(today, 7)],
   [said('(?:agle|next)\\s+(?:mahin[ae]|month)'), (_, today) => addMonths(today, 1)],
   [said('day after tomorrow|pars[ou]n?'), (_, today) => addDays(today, 2)],
   [said('kal|tomorrow|tmrw'), (_, today) => addDays(today, 1)],
   [said('aaj|today'), (_, today) => today],
-  [said(`(?:(?:agle|next)\\s+)?(?:${Object.entries(WEEKDAYS).flat().join('|')})`), weekday],
+  [said(`(?:(?:agle|next)\\s+)?(?:${DAY_NAMES})`), weekday],
 ]
 
 const TIMES = { k: 1000, hazar: 1000, hazaar: 1000, hajar: 1000, thousand: 1000, lakh: 100000, lac: 100000, sau: 100, hundred: 100 }
