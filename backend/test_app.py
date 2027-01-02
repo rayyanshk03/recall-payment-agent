@@ -84,6 +84,14 @@ with TestClient(app) as api:
     assert '"approach" stays in English' in groq.systems[-1], "results are counted by the English name"
     assert api.post("/api/advice", json={**ask, "lang": "fr"}).status_code == 422
 
+    # Several bills asked for together: the server adds them up. Paid and unknown bills are not counted.
+    bills = [{"id": f"B{n}", "amount": 100 * n, "paid": 300 if n == 3 else 0, "due_date": f"2026-12-0{n}"} for n in (1, 2, 3)]
+    several = {**ask, "customer": {**ask["customer"], "invoices": bills}}
+    api.post("/api/advice", json={**several, "bills": ["B2", "B1", "B3", "nothing"]})
+    assert "2 unpaid bills, Rs 300 unpaid in all" in groq.prompts[-1] and "B3" not in groq.prompts[-1]
+    api.post("/api/advice", json=several)
+    assert "Bill B1: Rs 100 unpaid" in groq.prompts[-1] and "B2" not in groq.prompts[-1], "an older page asks for the first bill"
+
     new = {"date": "2026-12-17", "type": "reply", "invoice_id": "INV-1", "text": "Monday"}
     assert api.post("/api/events", json={"customer": both[0], "event": new}).json() == {"saved": 1}
 

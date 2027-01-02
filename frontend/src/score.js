@@ -1,6 +1,6 @@
 // Payment behaviour score, worked out from events, with the reasons alongside.
 // Transparent heuristic for a demo. Not a credit rating.
-import { balance, openInvoice } from './advice.js'
+import { balance, openInvoice, rupees } from './advice.js'
 import { t } from './i18n.js'
 
 // The last approach that led to a payment, if nothing failed in between.
@@ -54,7 +54,7 @@ export function behaviourScore(customer, today) {
     reasons.push(t(payments === 1 ? '{n} payment on record, no misses' : '{n} payments on record, no misses', { n: payments }))
   }
   if (events.length === 0) reasons.push(t('No history yet'))
-  if (invoice) reasons.push(t('Current balance: {amount}', { amount: '₹' + balance(invoice).toLocaleString('en-IN') }))
+  if (invoice) reasons.push(t('Current balance: {amount}', { amount: rupees(customer.invoices.reduce((sum, i) => sum + balance(i), 0)) }))
 
   score = Math.max(0, Math.min(100, score))
   const band =

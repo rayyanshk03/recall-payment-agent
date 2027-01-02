@@ -69,6 +69,7 @@ class AdviceIn(BaseModel):
     writer: ShopId | None = None
     shop_name: str = Field(default="", max_length=120)
     lang: Literal["en", "hi"] = "en"  # what the owner reads
+    bills: list[Annotated[str, Field(max_length=40)]] = Field(default=[], max_length=1000)  # to ask for together
 
 
 class AskIn(BaseModel):
@@ -240,11 +241,13 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
     customer, today = body.customer, body.today
     if owner:
         body.shop = body.writer = OWN
-    invoice = min((i for i in customer.invoices if i.amount > i.paid), key=lambda i: i.due_date, default=None)
-    if invoice is None:
+    unpaid = sorted((i for i in customer.invoices if i.amount > i.paid), key=lambda i: i.due_date)
+    if not unpaid:
         raise HTTPException(400, "Nothing is owed.")
-    balance = invoice.amount - invoice.paid
-    bill = f"Bill {invoice.id}: Rs {balance:,.0f} unpaid of Rs {invoice.amount:,.0f}, due {invoice.due_date}."
+    asked = [i for i in unpaid if i.id in body.bills] or unpaid[:1]
+    invoice = asked[0]
+    balance = sum(i.amount - i.paid for i in asked)
+    bill = describe_bills(asked)
     level, basis = confidence(customer) if body.use_memory else ("low", "no history used")
     extra = {"confidence": level, "basis": basis}
 
@@ -286,6 +289,19 @@ async def advice(body: AdviceIn, request: Request, owner: Owner):
             log.exception("reflect with Groq failed, asking reflect alone")
     raw, evidence = await call(memory.recommend(customer, bill, today, body.lang))
     return await call(as_async(reply, raw, evidence, "reflect"))
+
+
+def describe_bills(bills):
+    """What is being asked for, as the model reads it. The total is worked out here, never by the model."""
+    each = [f"Bill {i.id}: Rs {i.amount - i.paid:,.0f} unpaid of Rs {i.amount:,.0f}, due {i.due_date}." for i in bills]
+    if len(bills) == 1:
+        return each[0]
+    total = sum(i.amount - i.paid for i in bills)
+    more = f" And {len(bills) - 8} more." if len(bills) > 8 else ""
+    return (
+        f"{len(bills)} unpaid bills, Rs {total:,.0f} unpaid in all. Ask for this whole amount in one message, and say it is "
+        f"for {len(bills)} bills. Do not list them one by one. " + " ".join(each[:8]) + more
+    )
 
 
 def brief(memories, most=10):

@@ -1,7 +1,7 @@
 // What the whole shop teaches: which approach led to payment in which situation.
 // Only the situation, the approach and the result cross between customers. Never a name, a bill or a quote.
 import { messageOutcome } from './analytics.js'
-import { REPEAT, advise, balance, openInvoice, rupees } from './advice.js'
+import { REPEAT, advise, asking, openInvoice, rupees } from './advice.js'
 import { hindi, t } from './i18n.js'
 
 export const SITUATIONS = {
@@ -85,8 +85,8 @@ export function adviseWithShop(customer, customers, today) {
   const tip = own && customer.events.length === 0 ? shopTip(customer, customers, today) : null
   const script = tip && REPEAT[tip.approach]
   if (!script) return own
-  const due = balance(openInvoice(customer))
-  const [title, message] = script(customer.name.split(' ')[0], rupees(due), rupees(Math.ceil(due / 2)))
+  const { amount, text } = asking(customer, today)
+  const [title, message] = script(customer.name.split(' ')[0], text, rupees(Math.ceil(amount / 2)))
   return {
     ...own,
     title,

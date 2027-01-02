@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Check, Play } from 'lucide-react'
-import { approachOf, callScript, formatDate, openInvoice, rupees } from './advice.js'
+import { approachOf, asking, callScript, formatDate, openInvoice, rupees } from './advice.js'
 import { post } from './api.js'
 import { entry } from './pay.js'
 import { usePayLink } from './PayLink.jsx'
 import { tidyPhone, whatsapp } from './people.js'
-import { owedLabel, planRound } from './round.js'
+import { askLabel, planRound } from './round.js'
 import { adviseWithShop } from './lessons.js'
-import { fromShop, isOverdue, today } from './store.js'
+import { fromShop, isOverdue, owed, today } from './store.js'
 import { lang, t } from './i18n.js'
 
 const ACTIONS = {
@@ -24,7 +24,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function draft(customer, customers, live) {
   if (live) {
     try {
-      const advice = await post('advice', { customer, today, use_memory: true, lang, ...fromShop() }, 120000)
+      const advice = await post('advice', { customer, bills: asking(customer, today).bills.map((b) => b.id), today, use_memory: true, lang, ...fromShop() }, 120000)
       return { ...advice, source: advice.source === 'reflect' ? 'Hindsight' : 'Hindsight + Groq' }
     } catch {
       /* fall through to the rules */
@@ -95,7 +95,7 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
             <motion.div key={current.id} initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.25 }}>
               <span>{t('Remembering')}</span>
               <strong>{current.name}</strong>
-              <p>{t('{n} past interactions, {amount} open', { n: current.events.length, amount: owedLabel(current) })}</p>
+              <p>{t('{n} past interactions, {amount} open', { n: current.events.length, amount: rupees(owed(current)) })}</p>
             </motion.div>
           ) : finished ? (
             <div>
@@ -105,7 +105,7 @@ export default function Round({ customers, backend, round, setRound, onRecord, o
             </div>
           ) : (
             <div>
-              <strong>{t('{n} open bills to think about', { n: planRound(customers, today).length })}</strong>
+              <strong>{t('{n} customers to think about', { n: planRound(customers, today).length })}</strong>
               <button className="go" onClick={start}><Play size={20} />{' '}{t('Start today’s round')}</button>
             </div>
           )}
@@ -141,7 +141,7 @@ function Card({ item, onApprove, onOpen }) {
     <motion.article className={done ? 'done' : ''} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
       <button className="lane-name" onClick={onOpen}>
         <strong>{customer.name}</strong>
-        <small>{owedOrPaid(customer)}</small>
+        <small>{askLabel(customer, today)}</small>
       </button>
       <div>
         <h3>{advice?.title ?? decision.reason}</h3>
@@ -168,5 +168,4 @@ function Card({ item, onApprove, onOpen }) {
   )
 }
 
-const owedOrPaid = (customer) => (openInvoice(customer) ? owedLabel(customer) : rupees(0))
 // WhatsApp needs the country code; ten digits alone means an Indian mobile.

@@ -1,6 +1,6 @@
 // The daily round: for every open bill, decide what to do today and why.
 // The interesting answers are the ones a reminder app cannot give: wait, call, or go in person.
-import { advise, balance, formatDate, openDispute, openInvoice, rupees } from './advice.js'
+import { advise, asking, formatDate, openDispute, openInvoice, rupees } from './advice.js'
 import { worksFor } from './analytics.js'
 import { promiseState } from './promises.js'
 import { t } from './i18n.js'
@@ -60,7 +60,7 @@ export function planRound(customers, today) {
   return customers
     .map((customer) => ({ customer, decision: decide(customer, today) }))
     .filter((item) => item.decision)
-    .sort((a, b) => balance(openInvoice(b.customer)) - balance(openInvoice(a.customer)))
+    .sort((a, b) => asking(b.customer, today).amount - asking(a.customer, today).amount)
 }
 
-export const owedLabel = (customer) => rupees(balance(openInvoice(customer)))
+export const askLabel = (customer, today) => asking(customer, today)?.text ?? rupees(0)

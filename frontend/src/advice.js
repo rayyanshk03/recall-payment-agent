@@ -37,6 +37,22 @@ export function openDispute(customer, invoice) {
   return events.slice(at + 1).some((e) => e.type === 'promise' || e.type === 'payment') ? null : events[at]
 }
 
+// Everything to ask for in one message: all the overdue bills, or the ones due on the next day something is due.
+// Another bill is left out while it is disputed, or while the day promised for it has not passed.
+export function asking(customer, today) {
+  const [first, ...others] = openBills(customer)
+  if (!first) return null
+  const promised = (bill) => {
+    const last = customer.events.findLast((e) => e.invoice_id === bill.id && ['promise', 'payment', 'broken_promise'].includes(e.type))
+    return last?.type === 'promise' && last.promise_date >= today
+  }
+  const together = (bill) => (first.due_date < today ? bill.due_date < today : bill.due_date === first.due_date)
+  // While the first bill is disputed the message is about that bill alone.
+  const bills = openDispute(customer, first) ? [first] : [first, ...others.filter((b) => together(b) && !openDispute(customer, b) && !promised(b))]
+  const amount = Math.round(bills.reduce((sum, b) => sum + balance(b), 0) * 100) / 100
+  return { bills, amount, text: bills.length > 1 ? t('{amount} ({n} bills)', { amount: rupees(amount), n: bills.length }) : rupees(amount) }
+}
+
 // What to say on the phone, when the message is a script for a call.
 export const callScript = (message) => /^(?:Call script|फ़ोन पर कहें): "(.*)"$/.exec(message ?? '')?.[1]
 
@@ -45,7 +61,7 @@ export const REPEAT = {
   'Instalment plan': (name, due, half) => [t('Open with two instalments'), t('Hi {name}, to keep it easy, could you pay {half} now and the rest of the {due} in 15 days?', { name, due, half })],
   'Phone call': (name, due) => [t('Call instead of texting'), t("Call script: \"Hi {name}, I'm calling about the {due}. Which day can you send it?\"", { name, due })],
   'Evening call': (name, due) => [t('Call after 7 PM'), t('Call script: "Hi {name}, hope the shop went well today. Can we settle the {due} this week?"', { name, due })],
-  'UPI link': (name, due) => [t('Ask for a UPI payment'), t('Hi {name}, {due} is due on this bill. Could you pay it by UPI today?', { name, due })],
+  'UPI link': (name, due) => [t('Ask for a UPI payment'), t('Hi {name}, {due} is due. Could you pay it by UPI today?', { name, due })],
   'GST invoice copy': (name, due) => [t('Attach the GST invoice copy'), t('Hi {name}, sharing the GST invoice copy for your accountant. Could the {due} be released this week?', { name, due })],
   'Saturday reminder': (name, due) => [t('Ask on Saturday evening'), t('Hi {name}, hope the bazaar went well. Could you send the {due} tonight?', { name, due })],
   'Afternoon message': (name, due) => [t('Message after noon'), t('Hi {name}, a gentle reminder about {due}. Whenever convenient this week is fine.', { name, due })],
@@ -57,8 +73,8 @@ export const REPEAT = {
 export function advise(customer, today, useMemory) {
   const invoice = openInvoice(customer)
   if (!invoice) return null
-  const due = rupees(balance(invoice))
-  const half = rupees(Math.ceil(balance(invoice) / 2))
+  const { amount, text: due } = asking(customer, today)
+  const half = rupees(Math.ceil(amount / 2))
   const name = customer.name.split(' ')[0]
   const notDue = invoice.due_date >= today
   const generic = {
