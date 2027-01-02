@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { ChevronUp, Download, LogOut, Plus, RefreshCw, RotateCcw } from 'lucide-react'
 import { closeShop, exportCsv, ledger, shop, switchLedger } from './store.js'
 import { account, signOut } from './auth.js'
+import { turnOff } from './push.js'
 import { clearShared } from './share.js'
 import { Eyes } from './Shapes.jsx'
 import { Tongue } from './Say.jsx'
@@ -25,6 +26,7 @@ export default function Sidebar({ view, setView, customers, backend, notice, sav
   const leave = async () => {
     if (!(await closeShop())) return
     await clearShared()
+    await turnOff().catch(() => {}) // the next person on this phone must not get this shop's mornings
     signOut().finally(() => switchLedger('demo'))
   }
   return (

@@ -5,9 +5,12 @@ import { allowed, answer, database, escape, everything } from './_shared.js'
 
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`
 
+// What to do today, for everyone who should not be left alone.
+export const contacts = (customers, today) => planRound(customers, today).map((p) => p.decision.action).filter((a) => a !== 'wait')
+
 // Null when there is nobody to contact: then no email goes out.
 export function letter(customers, today, { shop, site, stop }) {
-  const doing = planRound(customers, today).map((p) => p.decision.action).filter((a) => a !== 'wait')
+  const doing = contacts(customers, today)
   if (!doing.length) return null
   const count = (action) => doing.filter((a) => a === action).length
   const parts = [

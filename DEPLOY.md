@@ -92,3 +92,12 @@ starts `/api/remind` between 7:30 and 8:30 AM in India. Nothing goes out, and th
 4. In the Supabase **SQL Editor**, run [`database/reminders.sql`](database/reminders.sql) once. The switch now shows on **Today**.
 5. Turn it on in your own shop, then in the website project, **Settings, Cron Jobs**, press **Run** to send today's email now.
    The log says how many were sent. Each shop gets one email a day at most, so turn the switch off and on to test again.
+
+## The morning notification
+
+The same number can arrive on the owner's phone. It needs `CRON_SECRET` and `SUPABASE_SECRET_KEY` from above, and no other key.
+
+1. In the Supabase **SQL Editor**, run [`database/phones.sql`](database/phones.sql) once. **On this phone** now shows on **Today**.
+2. Turn it on in your own shop, then under **Settings, Cron Jobs**, press **Run** next to `/api/notify`.
+
+On an iPhone, Recall has to be on the home screen first.

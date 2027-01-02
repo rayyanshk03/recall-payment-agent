@@ -139,6 +139,26 @@ export const reminder = {
   },
 }
 
+// Phones that get the morning notification.
+export const phones = {
+  list: async () => {
+    await token()
+    return answer((await supabase()).from('phones').select('endpoint'))
+  },
+  add: async (phone) => {
+    await token()
+    try {
+      await answer((await supabase()).from('phones').insert(phone))
+    } catch (error) {
+      if (error.code !== '23505') throw error // this phone is already there
+    }
+  },
+  remove: async (endpoint) => {
+    await token()
+    await answer((await supabase()).from('phones').delete().eq('endpoint', endpoint))
+  },
+}
+
 // A fresh token for the server. Null on the demo.
 export async function token() {
   if (!account) return null
